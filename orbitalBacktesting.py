@@ -331,6 +331,6 @@ def analyse(symbol : str):
     print(keyMetrics)
 
 
-# test
+# testing
 analyse("AAPL")
 
