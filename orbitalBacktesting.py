@@ -1,9 +1,12 @@
 #IMPORTS
+import os
 import requests
 from enum import Enum, auto
+from dotenv import load_dotenv
 
 #API KEY SET-UP
-FMP_APIKEY = "TwjaLvTBsu94VNjbRAQ0ngr1pQS7tX51"
+load_dotenv()
+FMP_APIKEY = os.getenv("FMP_APIKEY")
 FMP_BASE_URL = "https://financialmodelingprep.com/stable/"
 ERROR_CODES = { 403: "Invalid API key",
                 429: "Too many requests(Add delay)",
@@ -13,6 +16,9 @@ ERROR_CODES = { 403: "Invalid API key",
 #Set up url 
 
 def search(query : str) -> list:
+    if not FMP_APIKEY:
+        raise RuntimeError("FMP_APIKEY is missing from .env")
+
     response = requests.get(FMP_BASE_URL 
                         + query
                         + "&apikey=" + FMP_APIKEY )
