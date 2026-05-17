@@ -39,11 +39,13 @@ def clean_text(value):
     return value.strip()
 
 
+# This function extracts readable text from an HTML/XBRL-ish document while 
+# removing junk like scripts, styles, headers, footers, hidden elements, etc.
 def extract_text(markup):
     if isinstance(markup, str):
         markup = markup.encode("utf-8", errors="ignore")
 
-    tree = html.fromstring(markup)
+    tree = html.fromstring(markup) # Parses the HTML into a tree structure
     junk = (
         "//script|//style|//nav|//footer|//header|//aside|//form|"
         "//*[contains(translate(@style, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'display:none')]|"
@@ -58,6 +60,7 @@ def extract_text(markup):
     return title, article or body
 
 
+# Helper function to obtain SEC filings (for Concurrency)
 def sec_get(url, headers):
     global _last_sec_request
 
@@ -72,6 +75,7 @@ def sec_get(url, headers):
     return response
 
 
+# Extract SEC 8K filings using "sec_get()" helper
 def fetch_sec_8ks(ticker, cik, headers, limit=SEC_LIMIT):
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik}.json"
@@ -117,6 +121,7 @@ def fetch_yfinance_urls(ticker, limit=NEWS_LIMIT):
         with _yfinance_lock:
             news = yf.Ticker(ticker).news or []
 
+        # Extract "content", "url" and "preview" from yfinance for a specified ticker.
         for item in news:
             content = item.get("content") or {}
             url = (
@@ -135,6 +140,8 @@ def fetch_yfinance_urls(ticker, limit=NEWS_LIMIT):
                 if value
             )
 
+            # If the "url" exists, not already seen and content contains 
+            # keywords, then append to our urls output.
             if url and url not in urls and KEYWORD_RE.search(preview):
                 urls.append(url)
             if len(urls) >= limit:
@@ -145,6 +152,7 @@ def fetch_yfinance_urls(ticker, limit=NEWS_LIMIT):
         return []
 
 
+# Fetch the news article from the url
 def fetch_article(ticker, url):
     try:
         response = requests.get(
@@ -166,6 +174,7 @@ def fetch_article(ticker, url):
         return None
 
 
+# Filter items for legal related topics
 def keep_legal_hits(items):
     return [
         item
@@ -174,6 +183,7 @@ def keep_legal_hits(items):
     ]
 
 
+# Fetch all articles relevant to a specified ticker that is legal related.
 def fetch_company(ticker, cik, sec_headers):
     items = fetch_sec_8ks(ticker, cik, sec_headers)
     with ThreadPoolExecutor(max_workers=NEWS_LIMIT) as executor:
@@ -189,7 +199,6 @@ def fetch_all(sec_headers):
     raw_count = 0
     matched = []
 
-    # Concurrency
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
         futures = [
             executor.submit(fetch_company, ticker, cik, sec_headers)
