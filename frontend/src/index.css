@@ -1,0 +1,141 @@
+@import url('https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&display=swap');
+
+body {
+  font-family: 'Chillax', sans-serif;
+  background: #080808;
+  color: #fff;
+
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 48px;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.project-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: #fff;
+}
+
+.nav-links {
+  display: flex;
+  gap: 36px;
+}
+
+.nav-link {
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-link:hover {
+  color: #fff;
+}
+
+.nav-link.active {
+  color: #fff;
+}
+
+.optimise-highlight{
+  color: #c8f060 ;
+}
+
+
+
+.landing-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 50px 48px 80px;
+}
+
+.landing-eyebrow {
+  font-size: 50px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.35);
+  text-transform: uppercase;
+  margin: 0px;
+
+}
+
+.optimise-highlight {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  margin: 0px;
+}
+
+
+.landing-subheading {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 10px;
+}
+
+.landing-description {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.45);
+  max-width: 420px;
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+
+/* ── Input ── */
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 6px 6px 6px 20px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.input-row input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: 'Chillax', sans-serif;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+}
+
+.input-row input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.input-row button {
+  background: #c8f060;
+  border: none;
+  color: #080808;
+  font-family: 'Chillax', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.input-row button:hover {
+  opacity: 0.85;
+}
+
