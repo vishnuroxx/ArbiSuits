@@ -1,0 +1,48 @@
+{
+  "targets": {
+    "JNJ": "0000200406",
+    "PFE": "0000078003",
+    "MRK": "0000310158",
+    "LLY": "0000059478",
+    "ABBV": "0001551152",
+    "BMY": "0000014272",
+    "AMGN": "0000318154",
+    "GILD": "0000882095",
+    "REGN": "0000872589",
+    "VRTX": "0000875320"
+  },
+  "keywords": [
+    "litigation",
+    "lawsuit",
+    "settlement",
+    "sanction",
+    "regulatory",
+    "investigation",
+    "subpoena",
+    "warning letter",
+    "antitrust",
+    "product liability",
+    "complaint",
+    "fda",
+    "doj",
+    "ftc",
+    "supply chain"
+  ],
+  "checks": {
+    "event_trigger": 0.5,
+    "margin_of_safety": 0.3,
+    "value_trap": 0.2
+  },
+  "sec_forms": ["8-K"],
+  "sec_user_agent_name": "ArbiSuits screener",
+  "sec_rate_limit_per_second": 8,
+  "sec_filing_limit_per_ticker": 5,
+  "news_limit_per_ticker": 8,
+  "article_concurrency": 8,
+  "http_timeout_seconds": 30,
+  "article_timeout_seconds": 12,
+  "max_text_chars": 16000,
+  "keyword_context_chars": 420,
+  "min_score": 0.25,
+  "output_file": "screener_output.json"
+}
