@@ -1,106 +1,51 @@
 # ArbiSuits
 
-ArbiSuits is an NUS Orbital project exploring legal-arbitrage signals in public equities.
+## 1. Targeted Level of Achievement (LoA)
 
-The goal is to identify stocks that may be undervalued after legal or regulatory news by comparing market reaction against company fundamentals, legal-risk context, and intrinsic value.
+Our targeted Level of Achievement for NUS Orbital is **Apollo 11**.
 
-## Current Scope
+## 2. Milestone 1 (Ideation)
 
-This repository currently contains early Python prototypes:
+### Problem Motivation
 
-- `scraper/` - configurable scraping pipeline for SEC filings and Yahoo Finance news.
-- `orbitalBacktesting.py` - experiments with fundamental stock analysis using Financial Modeling Prep data.
+Retail investors often lack the specialised AI pipelines and legal expertise needed to parse high-volume legal filings, such as SEC 8-K reports, litigation disclosures, sanctions updates, and related financial news. These documents can be dense, technical, and time-sensitive, making it difficult for non-professional investors to identify the actual financial exposure behind a negative legal event.
 
-This is a proof of concept, not a production system yet.
+As a result, retail investors may miss lucrative legal arbitrage opportunities when markets overreact to temporary distress events. A company's share price may fall sharply after litigation news, even when the estimated legal liability is materially lower than the market reaction implies. ArbiSuits aims to help users identify these gaps by combining automated legal document ingestion, AI-assisted legal risk analysis, and a dashboard that compares legal distress risk against financial health.
 
-## Planned Product
+### Proposed Core Features
 
-ArbiSuits will eventually include:
+**Real-time Ingestion Engine**
 
-- A Python/FastAPI backend for data ingestion and analysis.
-- A Next.js dashboard for highlighted stock opportunities.
-- A legal-risk RAG pipeline using OpenAI, LangChain, and Pinecone.
-- A valuation and underperformance scoring engine.
-- Optional Discord/Telegram alerts for high-confidence signals.
+ArbiSuits will include a Python-based ingestion engine that monitors SEC 8-K filings and financial news sources for litigation, sanction, and regulatory-risk keywords. The engine will use scraping and data collection tools, including TinyFish where appropriate, to gather relevant filings and news items for selected public companies. This forms the base pipeline for identifying legal distress events as soon as they appear in public disclosures.
 
-## Tech Stack
+**Predictive Legal LLM**
 
-Current:
+The backend will include a LangChain-based Retrieval-Augmented Generation (RAG) pipeline that processes unstructured legal and financial documents. This pipeline will retrieve relevant historical case data and filing context from a vector database, then generate concise summaries and risk estimates for legal events. Its purpose is to help users understand dense legal material and estimate litigation distress risk without needing specialised legal training.
 
-- Python
-- `aiohttp`
-- `lxml`
-- `yfinance`
-- `python-dotenv`
+**Arbi-Score Dashboard**
 
-Planned:
+The frontend will be a Next.js dashboard that presents the processed legal and financial insights in a clear interface. The dashboard will show fetched legal news or filings, AI-generated summaries, estimated risk metrics, and an Arbi-Score-style view of whether a company's market reaction appears disproportionate to its likely legal exposure and current financial health.
 
-- FastAPI
-- PostgreSQL
-- LangChain
-- Pinecone
-- OpenAI API
-- Next.js
-- Tailwind CSS
+### User Stories
 
-## Setup
+**Retail Investor**
 
-Install dependencies:
+As a retail investor who wants to capitalise on market overreactions to negative legal news, I want to receive automated alerts when a company appears undervalued relative to its estimated legal liability, so that I can evaluate potential legal arbitrage opportunities quickly.
 
-```bash
-pip install -r requirements.txt
-```
+**Student Analyst**
 
-Create a `.env` file in the project root:
+As a student analyst who needs to understand dense court documents and SEC filings under time constraints, I want AI-generated bullet summaries of the key legal issues, liability clauses, and financial risks, so that I can assess the situation without manually reading every document in full.
 
-```env
-SEC_EMAIL=your-email@example.com
-FMP_APIKEY=your_fmp_api_key
-```
+**Data-driven Investor**
 
-`SEC_EMAIL` is required for SEC EDGAR requests.
+As a data-driven investor who wants to avoid fundamentally weak value traps, I want to view a Safety Score that compares a company's financial health against its estimated legal fines, so that I can distinguish temporary legal distress from deeper business risk.
 
-Run the scraper:
+### Design and Plan
 
-```bash
-python -m scraper.scraper
-```
+ArbiSuits will follow a client-server architecture. The frontend will be built with Next.js and will communicate with a FastAPI backend through API endpoints. The backend will handle scraping, data processing, LLM orchestration, and risk-score generation. PostgreSQL will store structured company, filing, and scoring data, while Pinecone will serve as the vector database for legal document retrieval in the LangChain RAG pipeline.
 
-The scraper writes output to:
+For Milestone 1, the goal is to build a technical proof of concept that demonstrates full-stack connectivity and the base data pipeline. The backend will pull SEC 8-K filings and financial news for 10 target companies from the S&P Pharmaceuticals index. The frontend will connect to the backend and display fetched headlines or filings alongside initial hardcoded risk metrics. This establishes the foundation for later dynamic LLM scoring and Safety Score generation.
 
-```text
-scraper_output.json
-```
+## 3. Milestone 2 (Prototype)
 
-## Roadmap
-
-### Milestone 1: Proof of Concept
-
-- Scrape SEC filings and financial news for a small company universe.
-- Clean and store matched legal/news records.
-- Build a basic stock-analysis score.
-- Create a simple dashboard prototype.
-
-### Milestone 2: Prototype
-
-- Add persistent storage.
-- Improve scraping reliability and deduplication.
-- Add legal-risk classification.
-- Integrate an LLM/RAG pipeline for legal-event summaries.
-
-### Milestone 3: Extended System
-
-- Add intrinsic valuation.
-- Add backtesting.
-- Add real-time alerts.
-- Deploy backend and frontend.
-
-## Notes
-
-- Do not commit `.env` or API keys.
-- Treat scraper output as raw evidence, not final analysis.
-- Use deterministic financial scoring before asking an LLM to explain results.
-
-## Disclaimer
-
-This is an educational project and does not provide financial or legal advice.
+## 4. Milestone 3 (Extension)
