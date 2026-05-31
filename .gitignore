@@ -12,3 +12,7 @@ __pycache__/
 
 # Ignore generated scraper output
 scraper_output.json
+
+# Ignore generated screener output/cache
+screener/screener_output.json
+screener/.cache/
