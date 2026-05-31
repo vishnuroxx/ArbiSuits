@@ -122,7 +122,7 @@ body {
   color: rgba(255, 255, 255, 0.25);
 }
 
-.input-row button {
+.input-row button, .settings button {
   background: #c8f060;
   border: none;
   color: #080808;
@@ -135,7 +135,62 @@ body {
   transition: opacity 0.2s;
 }
 
+.settings{
+  padding: 25px;
+}
+
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  border: 2px solid rgba(0,0,0,0.3);
+  border-top-color: #080808;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {transform: rotate(360deg); }
+}
+
 .input-row button:hover {
   opacity: 0.85;
 }
 
+.booleanMetrics > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.keyMetrics > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.metrics > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.card{
+  border-radius: 10px;
+  background-color: #111111;
+  text-align: center;
+  border: 1px solid #2a2a2a;
+  padding: 20px;
+}
+
+
+.card-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 8px;
+}
+
+.card-value {
+  font-size: 15px;
+  color: #ffffff;
+  font-weight: 600;
+}

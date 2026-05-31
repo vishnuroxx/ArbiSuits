@@ -1,12 +1,30 @@
 import { useState } from "react";
 
-export default function LandingBody() {
+export default function LandingBody({
+  setData,
+  setSettingsOpen,
+  settings,
+}: any) {
   const [ticker, setTicker] = useState("");
+  const [toSpin, setSpinner] = useState(false);
 
-  function handleAnalysis() {
-    if (ticker) {
-      // to update
-      console.log(ticker);
+  async function handleAnalysis() {
+    try {
+      setSpinner(true);
+      if (ticker) {
+        const response = await fetch(`/analyseTicker`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticker, settings }),
+        });
+
+        const data = await response.json();
+        setData(data);
+      }
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setSpinner(false);
     }
   }
 
@@ -30,8 +48,19 @@ export default function LandingBody() {
           onChange={(e) => setTicker(e.target.value.toUpperCase())}
           onKeyDown={(e) => e.key === "Enter" && handleAnalysis()}
         ></input>
-        <button onClick={handleAnalysis} type="submit" className="input-button">
-          Analyse
+        <button
+          onClick={handleAnalysis}
+          type="submit"
+          className="input-button"
+          disabled={toSpin}
+        >
+          {toSpin ? <span className="spinner" /> : "Analyse"}
+        </button>
+      </div>
+
+      <div className="settings">
+        <button onClick={() => setSettingsOpen(true)} className="input-button">
+          Configure Filters
         </button>
       </div>
     </section>

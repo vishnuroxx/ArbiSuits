@@ -4,3 +4,4 @@ python-dotenv
 aiohttp
 lxml
 yfinance
+fastapi[standard]
