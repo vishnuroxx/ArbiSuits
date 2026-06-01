@@ -92,36 +92,21 @@ This data pipeline acts as the foundational extraction engine for ArbiSuits, con
 
 ![Ingestion Pipeline](./public/ingestionPipeline.drawio.png)
 
-Financial Concepts Utilised:
+Screening Concepts Utilised:
 
-**1. Event Trigger**
+**1. Price Dislocation**
 ```bash
-score = min(1.0, 0.25 + 0.12 * number_of_legal_records + 0.15 * number_of_sources
+near_low_score = 1 - min(1, distance_from_52w_low / 0.25)
+drawdown_score = min(1, abs(drawdown_30d) / 0.20)
+```
+This concept checks whether the stock is trading near recent lows or has sold off sharply. It is the screener's primary opportunity signal.
+
+**2. Event Trigger**
+```bash
+score = min(1.0, 0.15 + 0.12 * number_of_event_records + 0.15 * number_of_sources
                        + 0.08 * number_of_strict_keywords_matched)
 ```
-This concept checks whether the ticker has legal or regulatory evidence from the ingestion scanner. The score increases when the number of legal records found increase, whether evidence came from multiple sources and whether strict legal keywords appeared, allowing us to filter relevant tickers out.
-
-**2. Margin of Safety**
-```bash
-free_cash_flow_yield = free_cash_flow / market_cap
-score = min(1.0, max(0.0, free_cash_flow_yield / 0.08))
-```
-This concept checks whether the stock looks cheap relative to its free cash flow.  It tells us whether the company may have valuation upside or downside protection.
-
-A higher free cash flow yield means the company is producing more cash relative to its market value, which can indicate a better margin of safety.
-
-**3. Value Trap**
-```bash
-current_ratio      = current_assets / current_liabilities
-debt_to_equity     = total_debt / total_equity
-
-current_ratio_ok   = current_ratio >= 1.0
-debt_to_equity_ok  = debt_to_equity <= 1.5
-cash_flow_positive = operating_cash_flow > 0
-
-score = number_of_passed_checks / 3
-```
-Checks whether the company is financially survivable. A company can look cheap because of a lawsuit or regulatory issue, but if it has weak liquidity, high debt, or negative operating cash flow, the downside risk may be much higher, signalling to us to avoid it.
+This concept checks whether price distress is accompanied by unfavorable legal, regulatory, operational, or reputational evidence. It boosts candidates but does not replace valuation work.
 
 ---
 
@@ -129,7 +114,7 @@ Checks whether the company is financially survivable. A company can look cheap b
 
 Based on the flagged stock tickets from the ingestion engine, the model will analyse the companies’ financial reports and quantify and perform validations checks including determining its Earnings Power Value(EPV), Enterprise Value(EV) and Margin of Safety. This model aims to employ complex mathematical and probabilistic modelling to calculate companies’ intrinsic values. The model also aims to be Explainable through providing the intermediary values and formulas to present to the investor.
 
-View this pdf to learn about the math behind this backtester. *(to be updated)*
+View this [pdf](https://drive.google.com/file/d/17o2slqp2dkeQmchIDDFR6bdqrL4SjKaa/view) to learn about the math behind this backtester.
 
 ---
 
@@ -152,7 +137,7 @@ The dashboard displays metrics calculated by the backtesting model and cleanly r
 
 ### 4.4 Portfolio Analysis
 
-Helps data-driven investors continuously monitor and evaluate their targeted assets to avoid fundamentally flawed value traps. By tracking the ongoing financial...
+Helps data-driven investors continuously monitor and evaluate their targeted assets to avoid fundamentally flawed value traps. By tracking the ongoing financial health, price movement, legal exposure, and news sentiment of portfolio holdings, ArbiSuits can highlight when an existing position no longer matches the investor's original thesis. Rather than only finding new opportunities, this feature helps investors manage positions after purchase by continuously asking whether each stock still deserves to remain in the portfolio.
 
 ---
 
@@ -184,7 +169,99 @@ An automated alert system that pushes real-time notifications to users the momen
 
 ## 6. Planned Architecture
 
-![Architecture](./public/architecture.drawio.png)
+![Architecture](./public/architecture.png)
+
+### Database Schema (Planned)
+
+#### `stocks`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `ticker` | text, e.g. `AAPL` |
+| `company_name` | text |
+| `sector` | text |
+| `description` | text |
+| `last_screened` | timestamp |
+
+#### `analyses`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `stock_id` | integer, links to `stocks` table |
+| `analysed_at` | timestamp |
+| `settings` | JSON, stores model parameters |
+| `EPV` | bigint |
+| `EV` | bigint |
+| `ROIC` | float |
+| `OROIC` | float |
+| `margin_of_safety` | float |
+| `EPV_note` | text |
+| `EV_note` | text |
+| `ROIC_note` | text |
+| `OROIC_note` | text |
+| `margin_of_safety_note` | text |
+| `current_market_cap` | bigint |
+| `estimated_intangibles` | bigint |
+| `average_interest_expense` | bigint |
+| `average_EBIT` | bigint |
+| `average_debt` | bigint |
+| `prevailing_debt` | bigint |
+| `adjusted_assets` | bigint |
+| `prevailing_investment_capital` | bigint |
+| `total_liabilities` | bigint |
+| `prevailing_equity` | bigint |
+| `prevailing_cash` | bigint |
+| `owners_earnings` | bigint |
+| `maintenance_capex` | bigint |
+| `estimated_reproduction_value` | bigint |
+| `market_value` | bigint |
+| `sufficient_current_ratio_pass` | boolean |
+| `sufficient_current_ratio_value` | float |
+| `reasonable_PE_ratio_pass` | boolean |
+| `reasonable_PE_ratio_value` | float |
+| `conservatively_financed_pass` | boolean |
+| `conservatively_financed_value` | float |
+| `no_losses_pass` | boolean |
+| `consistent_growth_pass` | boolean |
+| `consistent_growth_value` | float |
+| `buy_signal` | boolean |
+
+#### `news`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `stock_id` | integer, links to `stocks` table |
+| `headline` | text |
+| `source` | text |
+| `published_at` | timestamp |
+| `sentiment_score` | float |
+| `ai_summary` | text |
+
+#### `portfolio`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `ticker` | text |
+| `shares` | float |
+| `purchase_price` | float |
+| `purchase_date` | timestamp |
+| `category` | text, e.g. Commercial, Metals, Index, Technology |
+
+#### `portfolio_evaluations`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `portfolio_id` | integer, links to `portfolio` |
+| `evaluated_at` | timestamp |
+| `EPV_at_purchase` | float |
+| `current_EPV` | float |
+| `breakdown` | text |
+| `assessment` | text, e.g. hold, sell, add |
 
 ---
 
@@ -194,7 +271,7 @@ An automated alert system that pushes real-time notifications to users the momen
 
 Build the base data pipeline with backend and frontend integration.
 
-- Implement a Python backend that pulls SEC 8-K filings and financial news for 10 target companies from the S&P Pharmaceuticals index.
+- Implement a Python backend that discovers a market universe, screens for price distress, and pulls SEC 8-K filings and financial news for shortlisted companies.
 - Connect the Next.js frontend to the backend.
 
 ### 7.2 Milestone 2 — Prototype
