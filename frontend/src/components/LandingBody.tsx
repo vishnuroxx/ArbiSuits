@@ -1,32 +1,11 @@
-import { useState } from "react";
-
 export default function LandingBody({
-  setData,
   setSettingsOpen,
-  settings,
+  setTicker,
+  toSpin, 
+  handleAnalysis
 }: any) {
-  const [ticker, setTicker] = useState("");
-  const [toSpin, setSpinner] = useState(false);
 
-  async function handleAnalysis() {
-    try {
-      setSpinner(true);
-      if (ticker) {
-        const response = await fetch(`/analyseTicker`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ticker, settings }),
-        });
-
-        const data = await response.json();
-        setData(data);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setSpinner(false);
-    }
-  }
+ 
 
   return (
     <section className="landing-body">

@@ -4,7 +4,7 @@ import Metric from "./metricsCards/Metric";
 
 export default function StockDataCard({ data, setSettingsOpen }: any) {
   return (
-    <>
+    <div className="data-cards">
       <section className="booleanMetrics">
         <h2>Quality Checks</h2>
         <div>
@@ -12,6 +12,12 @@ export default function StockDataCard({ data, setSettingsOpen }: any) {
             <BooleanMetric label={key} value={value} />
           ))}
         </div>
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="settings-button"
+        >
+          Configure Filters
+        </button>
       </section>
 
       <section className="keyMetrics">
@@ -31,6 +37,6 @@ export default function StockDataCard({ data, setSettingsOpen }: any) {
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 }
