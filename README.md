@@ -171,6 +171,98 @@ An automated alert system that pushes real-time notifications to users the momen
 
 ![Architecture](./public/architecture.png)
 
+### Database Schema (Planned)
+
+#### `stocks`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `ticker` | text, e.g. `AAPL` |
+| `company_name` | text |
+| `sector` | text |
+| `description` | text |
+| `last_screened` | timestamp |
+
+#### `analyses`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `stock_id` | integer, links to `stocks` table |
+| `analysed_at` | timestamp |
+| `settings` | JSON, stores model parameters |
+| `EPV` | bigint |
+| `EV` | bigint |
+| `ROIC` | float |
+| `OROIC` | float |
+| `margin_of_safety` | float |
+| `EPV_note` | text |
+| `EV_note` | text |
+| `ROIC_note` | text |
+| `OROIC_note` | text |
+| `margin_of_safety_note` | text |
+| `current_market_cap` | bigint |
+| `estimated_intangibles` | bigint |
+| `average_interest_expense` | bigint |
+| `average_EBIT` | bigint |
+| `average_debt` | bigint |
+| `prevailing_debt` | bigint |
+| `adjusted_assets` | bigint |
+| `prevailing_investment_capital` | bigint |
+| `total_liabilities` | bigint |
+| `prevailing_equity` | bigint |
+| `prevailing_cash` | bigint |
+| `owners_earnings` | bigint |
+| `maintenance_capex` | bigint |
+| `estimated_reproduction_value` | bigint |
+| `market_value` | bigint |
+| `sufficient_current_ratio_pass` | boolean |
+| `sufficient_current_ratio_value` | float |
+| `reasonable_PE_ratio_pass` | boolean |
+| `reasonable_PE_ratio_value` | float |
+| `conservatively_financed_pass` | boolean |
+| `conservatively_financed_value` | float |
+| `no_losses_pass` | boolean |
+| `consistent_growth_pass` | boolean |
+| `consistent_growth_value` | float |
+| `buy_signal` | boolean |
+
+#### `news`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `stock_id` | integer, links to `stocks` table |
+| `headline` | text |
+| `source` | text |
+| `published_at` | timestamp |
+| `sentiment_score` | float |
+| `ai_summary` | text |
+
+#### `portfolio`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `ticker` | text |
+| `shares` | float |
+| `purchase_price` | float |
+| `purchase_date` | timestamp |
+| `category` | text, e.g. Commercial, Metals, Index, Technology |
+
+#### `portfolio_evaluations`
+
+| Column | Type / Notes |
+|---|---|
+| `id` | integer, primary key |
+| `portfolio_id` | integer, links to `portfolio` |
+| `evaluated_at` | timestamp |
+| `EPV_at_purchase` | float |
+| `current_EPV` | float |
+| `breakdown` | text |
+| `assessment` | text, e.g. hold, sell, add |
+
 ---
 
 ## 7. Timeline
