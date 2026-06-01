@@ -114,7 +114,7 @@ This concept checks whether price distress is accompanied by unfavorable legal, 
 
 Based on the flagged stock tickets from the ingestion engine, the model will analyse the companies’ financial reports and quantify and perform validations checks including determining its Earnings Power Value(EPV), Enterprise Value(EV) and Margin of Safety. This model aims to employ complex mathematical and probabilistic modelling to calculate companies’ intrinsic values. The model also aims to be Explainable through providing the intermediary values and formulas to present to the investor.
 
-View this pdf to learn about the math behind this backtester. *(to be updated)*
+View this [pdf](https://drive.google.com/file/d/17o2slqp2dkeQmchIDDFR6bdqrL4SjKaa/view) to learn about the math behind this backtester.
 
 ---
 
@@ -137,7 +137,7 @@ The dashboard displays metrics calculated by the backtesting model and cleanly r
 
 ### 4.4 Portfolio Analysis
 
-Helps data-driven investors continuously monitor and evaluate their targeted assets to avoid fundamentally flawed value traps. By tracking the ongoing financial...
+Helps data-driven investors continuously monitor and evaluate their targeted assets to avoid fundamentally flawed value traps. By tracking the ongoing financial health, price movement, legal exposure, and news sentiment of portfolio holdings, ArbiSuits can highlight when an existing position no longer matches the investor's original thesis. Rather than only finding new opportunities, this feature helps investors manage positions after purchase by continuously asking whether each stock still deserves to remain in the portfolio.
 
 ---
 
