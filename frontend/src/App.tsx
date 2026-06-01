@@ -55,6 +55,30 @@ function App() {
     debtToAssetsRatio: 0.25,
   });
 
+  const [ticker, setTicker] = useState("");
+
+  const [toSpin, setSpinner] = useState(false);
+
+  async function handleAnalysis() {
+    try {
+      setSpinner(true);
+      if (ticker) {
+        const response = await fetch(`/analyseTicker`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticker, settings }),
+        });
+
+        const data = await response.json();
+        setData(data);
+      }
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setSpinner(false);
+    }
+  }
+
   return (
     <>
       <NavBar />
@@ -62,14 +86,22 @@ function App() {
         <StockDataCard data={data} setSettingsOpen={setSettingsOpen} />
       ) : (
         <LandingBody
-          setData={setData}
           setSettingsOpen={setSettingsOpen}
-          settings={settings}
+          setTicker={setTicker}
+          toSpin={toSpin}
+          handleAnalysis={handleAnalysis}
         />
       )}
 
       {isSettingsOpen && (
-        <SettingsPanel settings={settings} setSettingsOpen={setSettings} />
+        <SettingsPanel
+          data={data}
+          settings={settings}
+          setSettings={setSettings}
+          setSettingsOpen={setSettingsOpen}
+          handleAnalysis={handleAnalysis}
+          toSpin={toSpin}
+        />
       )}
     </>
   );
