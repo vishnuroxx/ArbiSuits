@@ -111,20 +111,6 @@ class StockAnalysis:
 
     def anlayseBalanceSheet(self):
 
-        def calculateInvestedCapital():
-            netPPE = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
-            inventory = BALANCE_SHEET[0]["inventory"]
-            accountReceivables = BALANCE_SHEET[0]["accountsReceivables"]
-            goodwill = BALANCE_SHEET[0]["goodwillAndIntangibleAssets"] 
-            operationalAssets = netPPE + inventory + accountReceivables + goodwill
-
-            payables = BALANCE_SHEET[0]["totalPayables"] 
-            accruedExpenses = BALANCE_SHEET[0]["accruedExpenses"] 
-            deferredRevenue = BALANCE_SHEET[0]["deferredRevenue"] 
-            operationalLiabilities = payables + deferredRevenue + accruedExpenses
-
-            return operationalAssets - operationalLiabilities
-        
         def calculateAdjustedAssets():
             return(BALANCE_SHEET[0]["totalAssets"] \
                         - 0.2 * BALANCE_SHEET[0]["accountsReceivables"] \
@@ -142,11 +128,13 @@ class StockAnalysis:
         self.metrics["Prevailing Debt"] = self._findTotal(BALANCE_SHEET, "totalDebt")
 
         self.metrics["Adjusted Assets"] = calculateAdjustedAssets()
-        self.metrics["Prevailing Investment Capital"] = calculateInvestedCapital()
 
         self.metrics["Total Liabilities"] = BALANCE_SHEET[0]["totalLiabilities"] 
         self.metrics["Prevailing Equity"] = BALANCE_SHEET[0]["totalEquity"]
         self.metrics["Prevailing Cash"] = BALANCE_SHEET[0]["cashAndCashEquivalents"]
+        self.metrics["netPPE"] = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
+        self.metrics["netWorkingCapital"] = BALANCE_SHEET[0]["totalCurrentAssets"] \
+                                                - BALANCE_SHEET[0]["totalCurrentLiabilities"]
         
         
 
@@ -231,11 +219,17 @@ class StockAnalysis:
         
         
         return EV
+    
+    def _calculateInvestmentCapital(self) -> int:
+        fixedAssets = self.metrics["netPPE"]
+        netWorkingCapital = self.metrics["netWorkingCapital"]
+      
+        return fixedAssets + netWorkingCapital
 
 
     def _calculateROIC(self) -> float:
         ebit : int = self.metrics["Average EBIT"]
-        investedCapital : int = self.metrics["Prevailing Investment Capital"]
+        investedCapital : int = self._calculateInvestmentCapital()
     
         taxRate : float = 0.38 # Generic tax rate
         NOPAT : float  = ebit * (1 - taxRate)
@@ -246,7 +240,7 @@ class StockAnalysis:
 
     def _calculateOROIC(self) -> float: # Owners Return on invested capital 
         ownersEarnings : int = self.metrics["Owners Earnings"]
-        investedCapital : int = self.metrics["Prevailing Investment Capital"]
+        investedCapital : int = self._calculateInvestmentCapital()
         EconomicNOPAT : float  = ownersEarnings * (1 - self.taxRate)
         OROIC : float = round(EconomicNOPAT / investedCapital, 2) 
         
