@@ -178,6 +178,12 @@ body {
   gap: 16px;
 }
 
+.stock-info-panel > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
 .card{
   border-radius: 10px;
   background-color: #111111;
@@ -233,8 +239,23 @@ input[type="range"] {
   width: 80%;
 }
 
-.settings-button {
+.stock-data-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
   position:absolute;
   top: 0;
   right: 0;
+}
+
+
+
+/* News Panel */
+.news-panel {
+  position: fixed;
+  top: 0;
+  width: 100vw;
+  height: 500px;
+  background-color: #2a2a2a;;
+
 }
