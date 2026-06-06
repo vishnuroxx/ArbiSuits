@@ -4,7 +4,7 @@ import requests
 from enum import Enum, auto
 from dotenv import load_dotenv
 from dataclasses import dataclass
-from models import Settings
+from models.backtestingModels import Settings
 
 # custom exception
 class FmpUrlException(Exception):
@@ -312,7 +312,7 @@ class StockAnalysis:
     
 
 
-def anaylser(ticker : str, settings : Settings):
+def analyser(ticker : str, settings : Settings):
     client = FMClient()
     return StockAnalysis(ticker, client, settings).analyse()
     
