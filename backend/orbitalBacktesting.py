@@ -65,6 +65,7 @@ class StockAnalysis:
         self.metrics = {}
         self.booleanMetrics = {}
         self.keyMetrics = {}
+        self.qualitativeMetrics = {}
         self.client = client
         self.taxRate = settings.taxRate
         self.costOfEquity = settings.costOfEquity 
@@ -85,6 +86,15 @@ class StockAnalysis:
     def analyseCompanyData(self):
         COMPANY_PROFILE = self.client.search("/profile?symbol=" + self.symbol)[0]
         self.metrics["Current Market Cap"] = COMPANY_PROFILE["marketCap"]
+        self.qualitativeMetrics["Company Name"] = COMPANY_PROFILE["companyName"]
+        self.qualitativeMetrics["Description"] = COMPANY_PROFILE["description"]
+        self.qualitativeMetrics["Sector"] = COMPANY_PROFILE["sector"]
+
+
+    def analysKeyMetrics(self):
+        FMP_KEY_METRICS = self.client.search("/key-metrics?symbol=" + self.symbol)[0]
+        self.metrics["ROIC"] = FMP_KEY_METRICS["returnOnInvestedCapital"]
+        self.metrics["investedCapital"] = FMP_KEY_METRICS["investedCapital"]
 
 
     def analyseFinancialRatios(self):
@@ -220,27 +230,16 @@ class StockAnalysis:
         
         return EV
     
-    def _calculateInvestmentCapital(self) -> int:
-        fixedAssets = self.metrics["netPPE"]
-        netWorkingCapital = self.metrics["netWorkingCapital"]
-      
-        return fixedAssets + netWorkingCapital
+    def _calculateInvestedCapital(self) -> int:
+        return self.metrics["investedCapital"]
 
 
     def _calculateROIC(self) -> float:
-        ebit : int = self.metrics["Average EBIT"]
-        investedCapital : int = self._calculateInvestmentCapital()
-    
-        taxRate : float = 0.38 # Generic tax rate
-        NOPAT : float  = ebit * (1 - taxRate)
-        ROIC : float = round(NOPAT / investedCapital, 2)  
-        print(ROIC)
-        
-        return ROIC
+        return self.metrics["ROIC"]
 
     def _calculateOROIC(self) -> float: # Owners Return on invested capital 
         ownersEarnings : int = self.metrics["Owners Earnings"]
-        investedCapital : int = self._calculateInvestmentCapital()
+        investedCapital : int = self._calculateInvestedCapital()
         EconomicNOPAT : float  = ownersEarnings * (1 - self.taxRate)
         OROIC : float = round(EconomicNOPAT / investedCapital, 2) 
         
@@ -276,6 +275,7 @@ class StockAnalysis:
 
     def analyse(self) -> dict:
         self.analyseCompanyData()
+        self.analysKeyMetrics()
         self.analyseFinancialRatios()
         self.analyseIncomeStatement()
         self.anlayseBalanceSheet()
@@ -299,13 +299,15 @@ class StockAnalysis:
         print( {
             "keyMetrics" : self.keyMetrics,
             "overallMetrics" : self.metrics,
-            "booleanMetrics" : self.booleanMetrics
+            "booleanMetrics" : self.booleanMetrics,
+            "qualitativeMetrics" : self.qualitativeMetrics
         })
     
         return {
             "keyMetrics" : self.keyMetrics,
             "overallMetrics" : self.metrics,
-            "booleanMetrics" : self.booleanMetrics
+            "booleanMetrics" : self.booleanMetrics,
+            "qualitativeMetrics" : self.qualitativeMetrics
         }            
     
 

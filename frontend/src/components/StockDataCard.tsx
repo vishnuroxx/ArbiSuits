@@ -1,10 +1,28 @@
 import BooleanMetric from "./metricsCards/BooleanMetric";
 import KeyMetrics from "./metricsCards/KeyMetric";
 import Metric from "./metricsCards/Metric";
+import StockInformationPanel from "./Panels/StockInformationPanel";
 
-export default function StockDataCard({ data, setSettingsOpen }: any) {
+export default function StockDataCard({
+  data,
+  setSettingsOpen,
+  setIsNewsOpen,
+}: any) {
   return (
     <div className="data-cards">
+      <div className="stock-data-buttons">
+        <button onClick={() => setIsNewsOpen(true)} className="news-button">
+          Recent News
+        </button>
+
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="settings-button"
+        >
+          Configure Filters
+        </button>
+      </div>
+      <StockInformationPanel data={data["qualitativeMetrics"]} />
       <section className="booleanMetrics">
         <h2>Quality Checks</h2>
         <div>
@@ -12,12 +30,6 @@ export default function StockDataCard({ data, setSettingsOpen }: any) {
             <BooleanMetric label={key} value={value} />
           ))}
         </div>
-        <button
-          onClick={() => setSettingsOpen(true)}
-          className="settings-button"
-        >
-          Configure Filters
-        </button>
       </section>
 
       <section className="keyMetrics">
