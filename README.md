@@ -96,8 +96,17 @@ Screening Concepts Utilised:
 
 **1. Price Dislocation**
 ```bash
-near_low_score = 1 - min(1, distance_from_52w_low / 0.25)
-drawdown_score = min(1, abs(drawdown_30d) / 0.20)
+current_price = latest close
+low_52w = min(close over 1 year)
+distance_from_52w_low = (current_price - low_52w) / low_52w
+drawdown_30d = (current_price - close_22_trading_days_ago) / close_22_trading_days_ago
+drawdown_5d = (current_price - close_6_trading_days_ago) / close_6_trading_days_ago
+volume_ratio_30d = latest_volume / mean(last_30_volumes)
+
+price_screen_pass =
+  distance_from_52w_low <= max_distance_from_52w_low
+  OR drawdown_30d <= -min_30d_drawdown
+  OR drawdown_5d <= -min_5d_drawdown
 ```
 This concept checks whether the stock is trading near recent lows or has sold off sharply. It is the screener's primary opportunity signal.
 

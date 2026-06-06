@@ -4,4 +4,5 @@ python-dotenv
 aiohttp
 lxml
 yfinance
+pydantic
 fastapi[standard]
