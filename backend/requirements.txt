@@ -1,0 +1,11 @@
+python-dotenv
+aiohttp
+requests
+lxml
+yfinance
+pydantic
+pydantic-settings
+fastapi[standard]
+sqlalchemy
+psycopg[binary]
+alembic
