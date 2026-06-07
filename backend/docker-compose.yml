@@ -21,7 +21,7 @@ services:
     env_file:
       - ../.env
     environment:
-      DATABASE_URL: postgresql+psycopg://arbisuits:arbisuits@db:5432/arbisuits
+      DATABASE_URL: postgresql+asyncpg://arbisuits:arbisuits@db:5432/arbisuits
     ports:
       - "8000:8000"
     volumes:

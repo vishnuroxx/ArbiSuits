@@ -26,10 +26,10 @@ cd backend
 
 The backend runs at `http://localhost:8000`. PostgreSQL runs on `localhost:5432` with database/user/password `arbisuits`.
 
-Migrations run automatically when the backend container starts. When the schema changes, create a new migration and edit it:
+Migrations run automatically when the backend container starts. When the schema changes, update `models/databaseModels.py`, then create and review a migration:
 
 ```bash
-docker compose run --rm backend alembic -c database/alembic.ini revision -m "describe change"
+docker compose run --rm backend alembic -c database/alembic.ini revision --autogenerate -m "describe change"
 ```
 
 To run without Docker:
@@ -43,7 +43,7 @@ fastapi dev main.py
 Use this local database URL if you run the backend outside Docker:
 
 ```env
-DATABASE_URL=postgresql+psycopg://arbisuits:arbisuits@localhost:5432/arbisuits
+DATABASE_URL=postgresql+asyncpg://arbisuits:arbisuits@localhost:5432/arbisuits
 ```
 
 ## 2. pgAdmin4
@@ -81,9 +81,10 @@ select * from users;
 - `requirements.txt` lists backend Python dependencies.
 - `main.py` creates the FastAPI app and includes API routes.
 - `api/routes.py` defines backend endpoints.
-- `database/database.py` exposes the SQLAlchemy engine and DB session dependency.
+- `database/database.py` exposes the async SQLAlchemy engine and DB session dependency.
 - `database/alembic.ini` configures Alembic.
 - `database/migrations/` contains database migrations.
+- `models/databaseModels.py` contains SQLAlchemy database models.
 - `orbitalBacktesting.py` runs ticker analysis.
 - `screener/` runs the opportunity screener.
 - `models/backtestingModels.py` contains backtesting request models.

@@ -4,6 +4,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     app_name: str = "ArbiSuits"
-    database_url: str = "postgresql+psycopg://arbisuits:arbisuits@localhost:5432/arbisuits"
+    database_url: str = "postgresql+asyncpg://arbisuits:arbisuits@localhost:5432/arbisuits"
 
 settings = Settings()
