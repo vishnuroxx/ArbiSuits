@@ -2,7 +2,7 @@
 
 ## 1. Run
 
-Install and start Docker Desktop first. Then create a repository root `.env` file:
+Install and start Docker Desktop first! Then create a repository root `.env` file:
 
 ```env
 FMP_APIKEY=your-fmp-key
