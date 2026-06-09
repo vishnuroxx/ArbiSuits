@@ -251,11 +251,41 @@ input[type="range"] {
 
 
 /* News Panel */
+
 .news-panel {
   position: fixed;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   top: 0;
   width: 100vw;
-  height: 500px;
+  height: 75vh;
   background-color: #2a2a2a;;
 
+}
+
+.news-article-section {
+  display: flex;
+  padding: 20px;
+  flex-direction: row;
+  gap: 20px;
+  overflow-x: scroll; 
+  overflow-y: hidden;
+  
+}
+
+.news-card {
+  flex-shrink: 0;
+  width: 400px;
+  height: 200px;
+  border-radius: 10px;
+  background-color: #111111;
+  text-align: center;
+  border: 1px solid #2a2a2a;
+  padding: 20px;
+  
+}
+
+.news-article-section::-webkit-scrollbar { /* used to hide the scroll bar*/
+  display: none;
 }
