@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/analyseTicker' : 'http://127.0.0.1:8000'
+      '/analyseTicker' : 'http://127.0.0.1:8000',
+      '/companyNews' : 'http://127.0.0.1:8000'
 
     }
   }
