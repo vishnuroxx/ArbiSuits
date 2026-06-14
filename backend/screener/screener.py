@@ -10,7 +10,7 @@ import re
 import warnings
 
 from .concepts import run_concepts
-from models.screenerModels import EventRecord, ScreenerConfig
+from ..models.screenerModels import EventRecord, ScreenerConfig
 from .screener_helper import SecThrottle, load_sec_headers
 from .sources import (
     discover_universe,
@@ -62,7 +62,7 @@ async def run() -> list[str]:
     # 2. Score each ticker based on event records and price signals and filter them out.
     candidates = []
     for ticker in screened_targets:
-        records = records_by_ticker.get(ticker, [])
+        records = records_by_ticker[ticker]
         score, checks = run_concepts(records, price_signals[ticker], config.checks)
         if score < config.min_score:
             continue
@@ -72,15 +72,18 @@ async def run() -> list[str]:
     return [ticker for ticker, *_ in candidates]
 
 
-def main() -> None:
+def runScreener() -> list:
     """Run the screener and write the ticker list to configured output."""
-    config = load_config()
+    
     tickers = asyncio.run(run())
-    # Writes the ticker's symbols as text into output file.
-    config.output_file.write_text(json.dumps(tickers, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {config.output_file}")
-    print(json.dumps(tickers, indent=2))
+    
+    # To remove
+    # config = load_config()
+    # # Writes the ticker's symbols as text into output file.
+    # config.output_file.write_text(json.dumps(tickers, indent=2) + "\n", encoding="utf-8")
+    # print(f"Wrote {config.output_file}")
+    # print(json.dumps(tickers, indent=2))
+    
+    return tickers
 
 
-if __name__ == "__main__":
-    main()

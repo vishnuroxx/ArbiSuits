@@ -1,0 +1,45 @@
+Backtester stores the data in the following format:
+{
+    keyMetrics: {
+      EPV: { name: "EPV", value: 21875828054.424988, note: "NIL" },
+      EV: { name: "EV", value: 1498166520000, note: "NIL" },
+      ROIC: { name: "ROIC", value: 0.02952557971349814, note: "NIL" },
+      OROIC: { name: "OROIC", value: 0.02952557971349814, note: "NIL" },
+      "Margin of Safety": {
+        name: "Margin of Safety",
+        value: -0.9854,
+        note: "NIL",
+      },
+    },
+    overallMetrics: {
+      "Current Market Cap": 1468486520000,
+      ROIC: 0.02952557971349814,
+      investedCapital: 77963000000,
+      "Estimated Intangibles": 65423000000.0,
+      "Average Interest Expense": 281200000.0,
+      "Average EBIT": 9141800000.0,
+      "Average Debt": 9238600000.0,
+      "Prevailing Debt": 46193000000,
+      "Adjusted Assets": 116053800000.0,
+      "Total Liabilities": 54941000000,
+      "Prevailing Equity": 82865000000,
+      "Prevailing Cash": 16513000000,
+      netPPE: 40643000000,
+      netWorkingCapital: 36928000000,
+      "Owners Earnings": 1552353562.0,
+      "Maintenance Capex": 2184446438.0,
+      "Estimated Reproduction Value": 181476800000.0,
+      "Market Value": 1523427520000,
+    },
+    booleanMetrics: {
+      "Sufficient Current Ratio": [true, 2.1644068865485275],
+      "Reasonable Price to Earnings Ratio": [false, 382.2738534528203],
+      "Conservatively Financed": [true, 0.060781098065396284],
+      "No Losses": [true, null],
+      "Consistent Growth": [false, 0.031200000000000002],
+    },
+    qualitativeMetrics: {
+      "Company Name": ,
+      Description: ,
+    },
+  }

@@ -7,7 +7,7 @@ import re
 from typing import Any
 import yfinance as yf
 
-from models.screenerModels import EventRecord, PriceSignal, ScreenerConfig
+from ..models.screenerModels import EventRecord, PriceSignal, ScreenerConfig
 from .screener_helper import (
     SecThrottle,
     distress_rank,

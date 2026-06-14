@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from models.backtestingModels import AnalyseRequest
 from models.newsModel import NewsRequest
 from news.news import News
-from orbitalBacktesting import analyser
+from backend.backtester.orbitalBacktesting import analyser
 from screener.screener import run as run_screener
 
 

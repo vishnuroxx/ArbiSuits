@@ -2,6 +2,72 @@
 
 ## PostgreSQL Tables
 
+
+## Key Metrics
+CREATE TABLE key_metrics (
+    ticker_id           text,
+    valuation_date      date,
+    epv                 numeric,
+    ev                  numeric,
+    roic                numeric,
+    oroic               numeric,
+    margin_of_safety    numeric,
+    notes               jsonb,
+    PRIMARY KEY (ticker_id, valuation_date)
+);
+
+## Boolean Metrics
+CREATE TABLE boolean_metrics (
+    ticker_id                               text,
+    valuation_date                          date,
+    sufficient_current_ratio                boolean,
+    sufficient_current_ratio_value          numeric,
+    reasonable_price_to_earnings_ratio      boolean,
+    reasonable_price_to_earnings_value      numeric,
+    conservatively_financed                 boolean,
+    conservatively_financed_value           numeric,
+    no_losses                               boolean,
+    no_losses_value                         numeric,
+    consistent_growth                       boolean,
+    consistent_growth_value                 numeric,
+    PRIMARY KEY (ticker_id, valuation_date)
+);
+
+## Overall Metrics
+CREATE TABLE overall_metrics (
+    ticker_id                       text,
+    valuation_date                  date,
+    current_market_cap              numeric,
+    roic                            numeric,
+    invested_capital                numeric,
+    estimated_intangibles           numeric,
+    average_interest_expense        numeric,
+    average_ebit                    numeric,
+    average_debt                    numeric,
+    prevailing_debt                 numeric,
+    adjusted_assets                 numeric,
+    total_liabilities               numeric,
+    prevailing_equity               numeric,
+    prevailing_cash                 numeric,
+    net_ppe                         numeric,
+    net_working_capital             numeric,
+    owners_earnings                 numeric,
+    maintenance_capex               numeric,
+    estimated_reproduction_value    numeric,
+    market_value                    numeric,
+    PRIMARY KEY (ticker_id, valuation_date)
+);
+
+## Qualitative Metrics
+CREATE TABLE qualitative_metrics (
+    ticker_id       text,
+    valuation_date  date,
+    company_name    text,
+    description     text,
+    sector          text,
+    PRIMARY KEY (ticker_id, valuation_date)
+);
+
 ### `users`
 
 | Column | Type | Notes |
