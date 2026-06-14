@@ -4,7 +4,7 @@ import requests
 from enum import Enum, auto
 from dotenv import load_dotenv
 from dataclasses import dataclass
-from models.backtestingModels import Settings
+from ..models.backtestingModels import Settings
 
 # custom exception
 class FmpUrlException(Exception):
@@ -94,7 +94,8 @@ class StockAnalysis:
     def analysKeyMetrics(self):
         FMP_KEY_METRICS = self.client.search("/key-metrics?symbol=" + self.symbol)[0]
         self.metrics["ROIC"] = FMP_KEY_METRICS["returnOnInvestedCapital"]
-        self.metrics["investedCapital"] = FMP_KEY_METRICS["investedCapital"]
+        self.metrics["Invested Capital"] = FMP_KEY_METRICS["investedCapital"]
+        
 
 
     def analyseFinancialRatios(self):
@@ -142,8 +143,8 @@ class StockAnalysis:
         self.metrics["Total Liabilities"] = BALANCE_SHEET[0]["totalLiabilities"] 
         self.metrics["Prevailing Equity"] = BALANCE_SHEET[0]["totalEquity"]
         self.metrics["Prevailing Cash"] = BALANCE_SHEET[0]["cashAndCashEquivalents"]
-        self.metrics["netPPE"] = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
-        self.metrics["netWorkingCapital"] = BALANCE_SHEET[0]["totalCurrentAssets"] \
+        self.metrics["Net PPE"] = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
+        self.metrics["Net Working Capital"] = BALANCE_SHEET[0]["totalCurrentAssets"] \
                                                 - BALANCE_SHEET[0]["totalCurrentLiabilities"]
         
         
@@ -231,7 +232,7 @@ class StockAnalysis:
         return EV
     
     def _calculateInvestedCapital(self) -> int:
-        return self.metrics["investedCapital"]
+        return self.metrics["Invested Capital"]
 
 
     def _calculateROIC(self) -> float:

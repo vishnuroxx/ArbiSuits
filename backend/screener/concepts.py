@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from models.screenerModels import EventRecord, PriceSignal
+from ..models.screenerModels import EventRecord, PriceSignal
 
 
 Concept = Callable[[list[EventRecord], PriceSignal], dict[str, Any]]

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from lxml import html
 from lxml.etree import ParserError
 
-from models.screenerModels import EventRecord, PriceSignal, ScreenerConfig
+from ..models.screenerModels import EventRecord, PriceSignal, ScreenerConfig
 
 class SecThrottle:
     """Serialize SEC requests so the pipeline respects the configured rate limit."""
