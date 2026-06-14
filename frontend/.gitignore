@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Env files — keep secrets/local config out of git, but commit the template
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

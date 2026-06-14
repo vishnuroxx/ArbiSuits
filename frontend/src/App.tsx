@@ -8,13 +8,14 @@ import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import { STOCKS, mockNews } from "./mock_data";
+import { analyseTicker, getCompanyNews, type Settings } from "./api";
 
 function App() {
   const [data, setData] = useState(STOCKS["TSLA"]);
 
   const [isSettingsOpen, setSettingsOpen] = useState(false);
 
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<Settings>({
     taxRate: 0.38,
     costOfEquity: 0.1,
     RNDmultiplier: 10,
@@ -36,14 +37,7 @@ function App() {
     try {
       setSpinner(true);
       if (ticker) {
-        const response = await fetch(`/analyseTicker`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ticker, settings }),
-        });
-
-        const data = await response.json();
-        setData(data);
+        setData(await analyseTicker(ticker, settings));
       }
     } catch (error) {
       console.log(error);
@@ -53,18 +47,13 @@ function App() {
   }
 
   /* News API Call */
-  const [newsSpinner, setNewsSpinner] = useState(false);
+  const [, setNewsSpinner] = useState(false);
   const days = 3;
 
   async function handleNews() {
     try {
       setNewsSpinner(true);
-      const response = await fetch("/companyNews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticker, days }),
-      });
-      setNews(await response.json());
+      setNews(await getCompanyNews(ticker, days));
     } catch (error) {
       console.log(error);
     } finally {
