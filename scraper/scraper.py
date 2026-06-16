@@ -7,8 +7,8 @@ from typing import Any
 
 import aiohttp
 
-from . import scraper_config as config
-from .sources import (
+import scraper_config as config
+from sources import (
     SecThrottle,
     unique_articles,
     fetch_article_text,

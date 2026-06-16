@@ -9,11 +9,14 @@ import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import { STOCKS, mockNews } from "./mock_data";
 import { analyseTicker, getCompanyNews, type Settings } from "./api";
+import Screener from "./components/Screener.tsx";
 
 function App() {
-  const [data, setData] = useState(STOCKS["TSLA"]);
+  const [data, setData] = useState(null);
 
   const [isSettingsOpen, setSettingsOpen] = useState(false);
+
+  const [screenerOpen, setScreener] = useState(false);
 
   const [settings, setSettings] = useState<Settings>({
     taxRate: 0.38,
@@ -25,13 +28,15 @@ function App() {
     debtToAssetsRatio: 0.25,
   });
 
-  const [ticker, setTicker] = useState("TSLA");
+  const [ticker, setTicker] = useState("");
 
   const [toSpin, setSpinner] = useState(false);
 
   const [isNewsOpen, setIsNewsOpen] = useState(false);
 
   const [news, setNews] = useState(mockNews);
+
+  const [screenerData, setScreenerData] = useState(null);
 
   async function handleAnalysis() {
     try {
@@ -63,8 +68,18 @@ function App() {
 
   return (
     <>
-      <NavBar setSettingsOpen={setSettingsOpen} setIsNewsOpen={setIsNewsOpen} />
-      {data ? (
+      <NavBar
+        setSettingsOpen={setSettingsOpen}
+        setIsNewsOpen={setIsNewsOpen}
+        setScreener={setScreener}
+      />
+      {screenerOpen ? (
+        <Screener
+          setScreener={setScreener}
+          setScreenerData={setScreenerData}
+          screenerData={screenerData}
+        />
+      ) : data ? (
         <StockDataCard
           data={data}
           onSelect={(t: string) => {

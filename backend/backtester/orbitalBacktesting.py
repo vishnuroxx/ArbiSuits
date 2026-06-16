@@ -53,7 +53,7 @@ class FMClient():
         if(response.status_code == 200):
             return response.json()
         else:
-            raise FmpUrlException(FMClient.ERROR_CODES[response.status_code] + ": " + query)
+            raise FmpUrlException(FMClient.ERROR_CODES.get(response.status_code, "") + ": " + query)
 
 
 
@@ -90,11 +90,11 @@ class StockAnalysis:
         self.qualitativeMetrics["Description"] = COMPANY_PROFILE["description"]
         self.qualitativeMetrics["Sector"] = COMPANY_PROFILE["sector"]
 
-
+    
+   
     def analysKeyMetrics(self):
         FMP_KEY_METRICS = self.client.search("/key-metrics?symbol=" + self.symbol)[0]
         self.metrics["ROIC"] = FMP_KEY_METRICS["returnOnInvestedCapital"]
-        self.metrics["Invested Capital"] = FMP_KEY_METRICS["investedCapital"]
         
 
 
@@ -136,13 +136,13 @@ class StockAnalysis:
 
         # Store data
         self.metrics["Average Debt"] = self._findAvg(BALANCE_SHEET, "totalDebt")
-        self.metrics["Prevailing Debt"] = self._findTotal(BALANCE_SHEET, "totalDebt")
-
         self.metrics["Adjusted Assets"] = calculateAdjustedAssets()
 
         self.metrics["Total Liabilities"] = BALANCE_SHEET[0]["totalLiabilities"] 
         self.metrics["Prevailing Equity"] = BALANCE_SHEET[0]["totalEquity"]
+        self.metrics["Prevailing Debt"] = BALANCE_SHEET[0]["totalDebt"]
         self.metrics["Prevailing Cash"] = BALANCE_SHEET[0]["cashAndCashEquivalents"]
+
         self.metrics["Net PPE"] = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
         self.metrics["Net Working Capital"] = BALANCE_SHEET[0]["totalCurrentAssets"] \
                                                 - BALANCE_SHEET[0]["totalCurrentLiabilities"]
@@ -232,6 +232,8 @@ class StockAnalysis:
         return EV
     
     def _calculateInvestedCapital(self) -> int:
+        self.metrics["Invested Capital"] = self.metrics["Prevailing Equity"] + self.metrics["Prevailing Debt"] \
+                                            - self.metrics["Prevailing Cash"]
         return self.metrics["Invested Capital"]
 
 
@@ -254,7 +256,7 @@ class StockAnalysis:
                                                         else Metric("ROIC", x))(self._calculateROIC())
         
         self.keyMetrics["OROIC"] = (lambda x: Metric("OROIC", x, "Operations are funded by operational liabilities") if x < 0 \
-                                                        else Metric("OROIC", x))(self._calculateROIC())
+                                                        else Metric("OROIC", x))(self._calculateOROIC())
         
         
        
@@ -275,41 +277,38 @@ class StockAnalysis:
 
 
     def analyse(self) -> dict:
-        self.analyseCompanyData()
-        self.analysKeyMetrics()
-        self.analyseFinancialRatios()
-        self.analyseIncomeStatement()
-        self.anlayseBalanceSheet()
-        self.analyseOwnersEarnings()
+        try :
+            self.analyseCompanyData()
+            self.analysKeyMetrics() 
+            self.analyseFinancialRatios()
+            self.analyseIncomeStatement()
+            self.anlayseBalanceSheet()
+            self.analyseOwnersEarnings()
 
-        # Calculate Reproduction Value and market Value
-        self.metrics["Estimated Reproduction Value"] = self._calculateReproductionValue() 
-        self.metrics["Market Value"] = self._calculateMarketValue()
+            # Calculate Reproduction Value and market Value
+            self.metrics["Estimated Reproduction Value"] = self._calculateReproductionValue() 
+            self.metrics["Market Value"] = self._calculateMarketValue()
 
-        #Calculate key metrics
-        self._updateKeyMetrics()
+            #Calculate key metrics
+            self._updateKeyMetrics()
+        
+            # update margin of safety 
+            self.keyMetrics["Margin of Safety"] = Metric("Margin of Safety", self._calculateMarginOfSafety()/100)
+
     
-        # update margin of safety 
-        self.keyMetrics["Margin of Safety"] = Metric("Margin of Safety", self._calculateMarginOfSafety()/100)
+            #Refactor metrics for router
+            self.keyMetrics = {entry : val.__dict__ for entry,val in self.keyMetrics.items()}
 
-   
-        #Refactor metrics for router
-        self.keyMetrics = {entry : val.__dict__ for entry,val in self.keyMetrics.items()}
-
-
-        print( {
-            "keyMetrics" : self.keyMetrics,
-            "overallMetrics" : self.metrics,
-            "booleanMetrics" : self.booleanMetrics,
-            "qualitativeMetrics" : self.qualitativeMetrics
-        })
-    
-        return {
-            "keyMetrics" : self.keyMetrics,
-            "overallMetrics" : self.metrics,
-            "booleanMetrics" : self.booleanMetrics,
-            "qualitativeMetrics" : self.qualitativeMetrics
-        }            
+           
+            return {
+                "keyMetrics" : self.keyMetrics,
+                "overallMetrics" : self.metrics,
+                "booleanMetrics" : self.booleanMetrics,
+                "qualitativeMetrics" : self.qualitativeMetrics
+            }       
+        except Exception as e:
+            print("Error: " , e, flush=True)
+            return None     
     
 
 
@@ -318,3 +317,8 @@ def analyser(ticker : str, settings : Settings):
     return StockAnalysis(ticker, client, settings).analyse()
     
 
+
+#test
+
+setting = Settings()
+analyser("Z", setting)

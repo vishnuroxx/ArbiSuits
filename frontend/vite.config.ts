@@ -7,7 +7,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/analyseTicker' : 'http://127.0.0.1:8000',
-      '/companyNews' : 'http://127.0.0.1:8000'
+      '/companyNews' : 'http://127.0.0.1:8000',
+      '/getScreenerData' : 'http://127.0.0.1:8000'
 
     }
   }
