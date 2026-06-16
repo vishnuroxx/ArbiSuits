@@ -1,12 +1,8 @@
 export default function LandingBody({
-  setSettingsOpen,
   setTicker,
-  toSpin, 
-  handleAnalysis
+  toSpin,
+  handleAnalysis,
 }: any) {
-
- 
-
   return (
     <section className="landing-body">
       <p className="title">PORTFOLIO INTELLIGENCE</p>
@@ -34,12 +30,6 @@ export default function LandingBody({
           disabled={toSpin}
         >
           {toSpin ? <span className="spinner" /> : "Analyse"}
-        </button>
-      </div>
-
-      <div className="settings">
-        <button onClick={() => setSettingsOpen(true)} className="input-button">
-          Configure Filters
         </button>
       </div>
     </section>

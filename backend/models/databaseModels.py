@@ -17,7 +17,7 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False, index=True)
     display_name: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[date] = mapped_column(Date(timezone=True), nullable=False, server_default=func.now())
+    created_at: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.now())
 
 
 class KeyMetric(Base):
@@ -44,7 +44,7 @@ class BooleanMetric(Base):
     conservatively_financed: Mapped[bool] = mapped_column(BOOLEAN)
     conservatively_financed_value: Mapped[float | None] = mapped_column(Numeric)
     no_losses: Mapped[bool] = mapped_column(BOOLEAN)
-    no_losses_value: Mapped[date] = mapped_column(Date)
+    no_losses_value: Mapped[date | None] = mapped_column(Date)
     consistent_growth: Mapped[bool] = mapped_column(BOOLEAN)
     consistent_growth_value: Mapped[float | None] = mapped_column(Numeric)
 

@@ -320,3 +320,8 @@ input[type="range"] {
 .news-article-section::-webkit-scrollbar { /* used to hide the scroll bar*/
   display: none;
 }
+
+/* Nav Bar */
+.nav-actions > button {
+  width: 150px;
+}
