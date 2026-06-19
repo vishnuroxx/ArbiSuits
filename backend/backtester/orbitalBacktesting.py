@@ -37,7 +37,6 @@ class FMClient():
                     429: "Too many requests(Add delay)",
                     500: "Internal Server Error",
                     400 : "Bad Url"}
-    
     LIMIT = 5
     
     def __init__(self):

@@ -13,8 +13,37 @@ router = APIRouter()
 
 
 @router.post("/analyseTicker")
-def analyse(req: AnalyseRequest):
-    return analyser(req.ticker, req.settings)
+async def analyse(req: AnalyseRequest):
+    ticker : str = req.ticker 
+    
+    # SQL Statements for querying data from tables
+    keyMetricsStmt = select(KeyMetric.epv, KeyMetric.ev, KeyMetric.roic, KeyMetric.oroic, KeyMetric.margin_of_safety, KeyMetric.notes).where(KeyMetric.ticker_id == ticker).order_by(KeyMetric.valuation_date.desc())
+    overallMetricsStmt = select(OverallMetric.current_market_cap, OverallMetric.roic, OverallMetric.invested_capital, OverallMetric.estimated_intangibles, OverallMetric.average_interest_expense, OverallMetric.average_ebit, OverallMetric.average_debt, OverallMetric.prevailing_debt, OverallMetric.adjusted_assets, OverallMetric.total_liabilities, OverallMetric.prevailing_equity, OverallMetric.prevailing_cash, OverallMetric.net_ppe, OverallMetric.net_working_capital, OverallMetric.owners_earnings, OverallMetric.maintenance_capex, OverallMetric.estimated_reproduction_value, OverallMetric.market_value).where(OverallMetric.ticker_id == ticker).order_by(OverallMetric.valuation_date.desc())
+    booleanMetricsStmt = select(BooleanMetric.sufficient_current_ratio, BooleanMetric.sufficient_current_ratio_value, BooleanMetric.reasonable_price_to_earnings_ratio, BooleanMetric.reasonable_price_to_earnings_ratio_value, BooleanMetric.conservatively_financed, BooleanMetric.conservatively_financed_value,BooleanMetric.no_losses, BooleanMetric.no_losses_value, BooleanMetric.consistent_growth, BooleanMetric.consistent_growth_value).where(BooleanMetric.ticker_id == ticker).order_by(BooleanMetric.valuation_date.desc())
+    qualitativeMetricsStmt = select(QualitativeMetric.company_name, QualitativeMetric.description, QualitativeMetric.sector).where(QualitativeMetric.ticker_id == ticker).order_by(QualitativeMetric.valuation_date.desc())
+
+    async with SessionLocal() as db:
+        keyMetricsQuery = await db.execute(keyMetricsStmt)
+        overallMetricsQuery = await db.execute(overallMetricsStmt) 
+        booleanMetricsQuery = await db.execute(booleanMetricsStmt) 
+        qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt) 
+
+    if keyMetricsQuery: # if one metric is none -> data is non-existent. we are using all data is available if one is available
+        # convert query results to a single dictionary object
+        keyMetrics = keyMetricsQuery.mappings().first()
+        overallMetrics = overallMetricsQuery.mappings().first()
+        booleanMetrics = booleanMetricsQuery.mappings().first()
+        qualitativeMetrics = qualitativeMetricsQuery.mappings().first()
+        print({"keyMetrics" : keyMetrics,
+                 "overallMetrics" : overallMetrics,
+                 "booleanMetrics" : booleanMetrics,
+                 "qualitativeMetrics" : qualitativeMetrics})
+        return ({"keyMetrics" : keyMetrics,
+                 "overallMetrics" : overallMetrics,
+                 "booleanMetrics" : booleanMetrics,
+                 "qualitativeMetrics" : qualitativeMetrics})
+    else:
+        return analyser(req.ticker, req.settings)
 
 
 @router.post("/companyNews")

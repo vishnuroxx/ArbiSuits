@@ -12,7 +12,7 @@ import asyncio
 
 async def orchestrator() -> None:
     # tickers : list = runScreener() 
-    count = 3
+  
     tickersTemp = ['Z', 'ZG', 'INTU', 'ADBE', 'AD', 'ENSG', 'ADSK', 'CHWY', 'ACHR', 'PTC', 'NOG', 'WIX', 'SMR', 'BSY', 'TRU', 'GDDY', 'VERX', 'PCOR', 'XPEV', 'JOBY', 'EFX', 'NFLX', 'T', 'AR', 'HUBS', 'CSGP', 'SOUN', 'PBH', 'NU', 'EQT', 'RKT', 'CNX', 'SAP', 'PLTR', 'GRAB', 'BKV', 'RRC', 'BTG', 'IT', 'MSFT', 'WDAY', 'ERIE', 'OPCH', 'CMCSA', 'APPF', 'SPGI', 'PATH', 'PCTY']
     settings = Settings() # Default Settings -> Future update: store and retrieve settings from database
     tickers : list = tickersTemp # Temporary Hard Code
@@ -96,6 +96,4 @@ async def orchestrator() -> None:
         
         print("Successful for " + ticker)
       
-        
-
-
+asyncio.run(orchestrator())

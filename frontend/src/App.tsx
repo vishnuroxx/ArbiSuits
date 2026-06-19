@@ -78,6 +78,9 @@ function App() {
           setScreener={setScreener}
           setScreenerData={setScreenerData}
           screenerData={screenerData}
+          handleAnalysis={handleAnalysis}
+          toSpin={toSpin}
+          setTicker={setTicker}
         />
       ) : data ? (
         <StockDataCard

@@ -38,7 +38,11 @@ export interface NewsItem {
 }
 
 export async function analyseTicker(ticker: string, settings: Settings) {
-  const { data } = await api.post<AnalyseResponse>("/analyseTicker", { ticker, settings });
+  const { data } = await api.post<AnalyseResponse>("/analyseTicker", {
+    ticker,
+    settings,
+  });
+  console.log(data);
   return data;
 }
 
