@@ -3,16 +3,17 @@ import "./components/NavBar.tsx";
 import "./components/LandingBody.tsx";
 import NavBar from "./components/NavBar.tsx";
 import LandingBody from "./components/LandingBody.tsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import { STOCKS, mockNews } from "./mock_data";
 import { analyseTicker, getCompanyNews, type Settings } from "./api";
 import Screener from "./components/Screener.tsx";
+import type { AnalyseResponse } from "./api";
 
 function App() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<AnalyseResponse | null>(null);
 
   const [isSettingsOpen, setSettingsOpen] = useState(false);
 
@@ -38,11 +39,23 @@ function App() {
 
   const [screenerData, setScreenerData] = useState(null);
 
+  useEffect(() => {
+    (async () => {
+      await handleNews();
+      handleAnalysis();
+    })();
+  }, [ticker]);
+
   async function handleAnalysis() {
     try {
+      console.log("siuu");
       setSpinner(true);
       if (ticker) {
-        setData(await analyseTicker(ticker, settings));
+        await analyseTicker(ticker, settings).then((value) => setData(value));
+
+        if (screenerOpen) {
+          setScreener(false);
+        }
       }
     } catch (error) {
       console.log(error);
@@ -78,7 +91,6 @@ function App() {
           setScreener={setScreener}
           setScreenerData={setScreenerData}
           screenerData={screenerData}
-          handleAnalysis={handleAnalysis}
           toSpin={toSpin}
           setTicker={setTicker}
         />

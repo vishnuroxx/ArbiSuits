@@ -35,9 +35,13 @@ export default function StockDataCard({ data, onSelect }: any) {
             <h2>Metrics</h2>
             <div>
               {Object.entries(data["overallMetrics"]).map(
-                ([key, value]: any) => (
-                  <Metric label={metricsDataMap[key].name} value={value} />
-                ),
+                ([key, value]: any) => {
+                  const config = metricsDataMap[key];
+                  if (config) {
+                    return <Metric label={config.name} value={value} />;
+                  }
+                  return <Metric label={key} value={value} />;
+                },
               )}
             </div>
           </section>

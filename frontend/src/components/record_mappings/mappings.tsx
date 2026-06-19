@@ -101,6 +101,10 @@ export const metricsDataMap: Record<string, MetricConfig> = {
     type: "default",
     name: "Prevailing Cash",
   },
+  prevailing_debt: {
+    type: "default",
+    name: "Prevailing Debt",
+  },
   net_ppe: {
     type: "default",
     name: "Net PPE",

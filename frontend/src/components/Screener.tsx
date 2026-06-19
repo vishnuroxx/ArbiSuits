@@ -5,7 +5,6 @@ export default function Screener({
   setScreener,
   setScreenerData,
   screenerData,
-  handleAnalysis,
   toSpin,
   setTicker,
 }: any) {
@@ -46,9 +45,8 @@ export default function Screener({
                   <button
                     onClick={() => {
                       setTicker(stock["ticker_id"]);
-                      handleAnalysis();
                     }}
-                    type="submit"
+                    type="button"
                     className="input-button"
                     disabled={toSpin}
                   >
