@@ -1,9 +1,13 @@
 import { useEffect } from "react";
+import { formatPercentage } from "../utils/format";
 
 export default function Screener({
   setScreener,
   setScreenerData,
   screenerData,
+  handleAnalysis,
+  toSpin,
+  setTicker,
 }: any) {
   useEffect(() => {
     async function fetchData() {
@@ -37,8 +41,20 @@ export default function Screener({
               <tr>
                 <td>{stock["ticker_id"]}</td>
                 <td>{stock["company_name"]}</td>
-                <td>{stock["margin_of_safety"]}</td>
-                <td>Click to Analyse more</td>
+                <td>{formatPercentage(stock["margin_of_safety"])}</td>
+                <td>
+                  <button
+                    onClick={() => {
+                      setTicker(stock["ticker_id"]);
+                      handleAnalysis();
+                    }}
+                    type="submit"
+                    className="input-button"
+                    disabled={toSpin}
+                  >
+                    {toSpin ? <span className="spinner" /> : "View Analysis"}
+                  </button>
+                </td>
               </tr>
             ))}
         </table>
