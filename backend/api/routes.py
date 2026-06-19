@@ -34,10 +34,6 @@ async def analyse(req: AnalyseRequest):
         overallMetrics = overallMetricsQuery.mappings().first()
         booleanMetrics = booleanMetricsQuery.mappings().first()
         qualitativeMetrics = qualitativeMetricsQuery.mappings().first()
-        print({"keyMetrics" : keyMetrics,
-                 "overallMetrics" : overallMetrics,
-                 "booleanMetrics" : booleanMetrics,
-                 "qualitativeMetrics" : qualitativeMetrics})
         return ({"keyMetrics" : keyMetrics,
                  "overallMetrics" : overallMetrics,
                  "booleanMetrics" : booleanMetrics,
@@ -48,6 +44,7 @@ async def analyse(req: AnalyseRequest):
 
 @router.post("/companyNews")
 def getNews(req: NewsRequest):
+    print(req.ticker)
     return News.getNews(req.ticker, req.days)
     
 
