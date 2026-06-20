@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { formatPercentage } from "../utils/format";
+import { getScreenerData } from "../api";
 
 export default function Screener({
   setScreener,
@@ -9,16 +10,7 @@ export default function Screener({
   setTicker,
 }: any) {
   useEffect(() => {
-    async function fetchData() {
-      if (!screenerData) {
-        const response = await fetch("/getScreenerData");
-        if (response.ok) {
-          const data = await response.json();
-          setScreenerData(data);
-        }
-      }
-    }
-    fetchData();
+    if (!screenerData) getScreenerData().then(setScreenerData).catch(console.error);
   }, []);
   return (
     <div className="Screener">
@@ -29,32 +21,38 @@ export default function Screener({
       </div>
       <div className="screener-body">
         <table className="screener-table">
-          <tr>
-            <th>Ticker</th>
-            <th>Company Name</th>
-            <th>Margin Of Safety</th>
-            <th>Click to Analyse more</th>
-          </tr>
-          {screenerData &&
-            screenerData.map((stock: any) => (
-              <tr>
-                <td>{stock["ticker_id"]}</td>
-                <td>{stock["company_name"]}</td>
-                <td>{formatPercentage(stock["margin_of_safety"])}</td>
-                <td>
-                  <button
-                    onClick={() => {
-                      setTicker(stock["ticker_id"]);
-                    }}
-                    type="button"
-                    className="input-button"
-                    disabled={toSpin}
-                  >
-                    {toSpin ? <span className="spinner" /> : "View Analysis"}
-                  </button>
-                </td>
-              </tr>
-            ))}
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Company Name</th>
+              <th>Margin Of Safety</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {screenerData &&
+              screenerData.map((stock: any) => (
+                <tr key={stock["ticker_id"]}>
+                  <td>{stock["ticker_id"]}</td>
+                  <td>{stock["company_name"]}</td>
+                  <td className={stock["margin_of_safety"] >= 0 ? "pos" : "neg"}>
+                    {formatPercentage(stock["margin_of_safety"])}
+                  </td>
+                  <td>
+                    <button
+                      onClick={() => {
+                        setTicker(stock["ticker_id"]);
+                      }}
+                      type="button"
+                      className="input-button"
+                      disabled={toSpin}
+                    >
+                      {toSpin ? <span className="spinner" /> : "View Analysis"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
         </table>
       </div>
     </div>

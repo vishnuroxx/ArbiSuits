@@ -15,8 +15,6 @@ class NewsClient:
     
     def query(self, ticker : str, startDate: str , endDate : str):
         return self.client.company_news(ticker, startDate, endDate)
-    
-
 
 
 class News: 
@@ -25,4 +23,3 @@ class News:
         endDate : str = datetime.datetime.today().date()
         startDate : str = endDate - datetime.timedelta(days)
         return NewsClient().query(ticker, startDate, endDate)
-

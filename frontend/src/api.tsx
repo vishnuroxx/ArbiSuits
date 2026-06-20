@@ -37,16 +37,26 @@ export interface NewsItem {
   url: string;
 }
 
+export interface ScreenerRow {
+  ticker_id: string;
+  company_name: string;
+  margin_of_safety: number;
+}
+
 export async function analyseTicker(ticker: string, settings: Settings) {
   const { data } = await api.post<AnalyseResponse>("/analyseTicker", {
     ticker,
     settings,
   });
-  console.log(data);
   return data;
 }
 
 export async function getCompanyNews(ticker: string, days: number) {
   const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days });
+  return data;
+}
+
+export async function getScreenerData() {
+  const { data } = await api.get<ScreenerRow[]>("/getScreenerData");
   return data;
 }

@@ -1,7 +1,15 @@
-export default function NavBar({ setSettingsOpen, setIsNewsOpen, setScreener }: any) {
+export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen, setScreener }: any) {
   return (
     <nav className="nav">
-      <div className="project-name">ArbiSuits</div>
+      <div
+        className="project-name"
+        onClick={goHome}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && goHome()}
+      >
+        ArbiSuits
+      </div>
       <div className="nav-actions">
         <button
           className="screener-button"
@@ -9,7 +17,12 @@ export default function NavBar({ setSettingsOpen, setIsNewsOpen, setScreener }: 
         >
           Screener
         </button>
-        <button className="news-button" onClick={() => setIsNewsOpen(true)}>
+        <button
+          className="news-button"
+          onClick={() => setIsNewsOpen(true)}
+          disabled={!ticker}
+          title={!ticker ? "Analyse a ticker to see its news" : undefined}
+        >
           Recent News
         </button>
         <button

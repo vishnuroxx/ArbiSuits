@@ -46,9 +46,20 @@ function App() {
     })();
   }, [ticker]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [data, screenerOpen]);
+
+  function goHome() {
+    setScreener(false);
+    setData(null);
+    setTicker("");
+    setIsNewsOpen(false);
+    setSettingsOpen(false);
+  }
+
   async function handleAnalysis() {
     try {
-      console.log("siuu");
       setSpinner(true);
       if (ticker) {
         await analyseTicker(ticker, settings).then((value) => setData(value));
@@ -82,6 +93,8 @@ function App() {
   return (
     <>
       <NavBar
+        goHome={goHome}
+        ticker={ticker}
         setSettingsOpen={setSettingsOpen}
         setIsNewsOpen={setIsNewsOpen}
         setScreener={setScreener}
@@ -97,6 +110,7 @@ function App() {
       ) : data ? (
         <StockDataCard
           data={data}
+          news={news}
           onSelect={(t: string) => {
             setData(STOCKS[t]);
             setTicker(t);
@@ -107,7 +121,6 @@ function App() {
           setSettingsOpen={setSettingsOpen}
           setTicker={setTicker}
           toSpin={toSpin}
-          handleAnalysis={handleAnalysis}
         />
       )}
 

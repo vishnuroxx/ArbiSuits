@@ -28,9 +28,10 @@ async def analyse(req: AnalyseRequest):
         booleanMetricsQuery = await db.execute(booleanMetricsStmt) 
         qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt) 
 
-    if keyMetricsQuery: # if one metric is none -> data is non-existent. we are using all data is available if one is available
-        # convert query results to a single dictionary object
-        keyMetrics = keyMetricsQuery.mappings().first()
+    # convert query results to a single dictionary object
+    keyMetrics = keyMetricsQuery.mappings().first()
+
+    if keyMetrics is not None: # if one metric is none -> data is non-existent. we are using all data is available if one is available
         overallMetrics = overallMetricsQuery.mappings().first()
         booleanMetrics = booleanMetricsQuery.mappings().first()
         qualitativeMetrics = qualitativeMetricsQuery.mappings().first()

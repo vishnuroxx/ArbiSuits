@@ -1,5 +1,6 @@
 '''
 The orchestrator integrates the screener and backtester. screener.py returns the list of stocker tickers and backtester.py analyses these tickers. this information is stored in the database. 
+Usage: "python -m backend.orchestrator"
 '''
 from .database.database import SessionLocal
 from datetime import date, datetime

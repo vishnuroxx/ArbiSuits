@@ -6,9 +6,6 @@ export default function NewsCard({ news }: any) {
       <div className="news-summary">
         <p>{news["summary"]}</p>
       </div>
-
-      <span>Make card clikable using. url</span>
-      <span>optional. use image</span>
     </div>
   );
 }

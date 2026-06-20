@@ -1,8 +1,7 @@
-export default function LandingBody({
-  setTicker,
-  toSpin,
-  handleAnalysis,
-}: any) {
+import { useState } from "react";
+
+export default function LandingBody({ setTicker, toSpin }: any) {
+  const [value, setValue] = useState("");
   return (
     <section className="landing-body">
       <p className="title">PORTFOLIO INTELLIGENCE</p>
@@ -20,11 +19,12 @@ export default function LandingBody({
       <div className="input-row">
         <input
           placeholder="Enter ticker symbol - TSLA, AAPL..."
-          onChange={(e) => setTicker(e.target.value.toUpperCase())}
-          onKeyDown={(e) => e.key === "Enter" && handleAnalysis()}
+          value={value}
+          onChange={(e) => setValue(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === "Enter" && setTicker(value)}
         ></input>
         <button
-          onClick={handleAnalysis}
+          onClick={() => setTicker(value)}
           type="submit"
           className="input-button"
           disabled={toSpin}

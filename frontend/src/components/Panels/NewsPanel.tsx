@@ -17,25 +17,31 @@ export default function NewsPanel({ news, setIsNewsOpen, tempGetNews }: any) {
     return () => container.removeEventListener("wheel", handleScroll);
   }, []);
   return (
-    <div className="news-panel">
-      <div className="news-panel-header">
-        <button onClick={() => setIsNewsOpen(false)}>✕</button>
+    <div className="news-overlay" onClick={() => setIsNewsOpen(false)}>
+      <div className="news-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="news-panel-header">
+          <h2>Recent News</h2>
+          <button className="news-close" onClick={() => setIsNewsOpen(false)}>
+            ✕
+          </button>
+        </div>
+        <section ref={containerRef} className="news-article-section">
+          {!news ? (
+            <button onClick={() => tempGetNews()}>Get News</button>
+          ) : (
+            news.map((newsArticle: any, index: number) => (
+              <a
+                key={index}
+                target="_blank"
+                href={newsArticle["url"]}
+                rel="noopener noreferrer"
+              >
+                <NewsCard news={newsArticle} />
+              </a>
+            ))
+          )}
+        </section>
       </div>
-      <section ref={containerRef} className="news-article-section">
-        {!news ? (
-          <button onClick={() => tempGetNews()}>Get News</button>
-        ) : (
-          news.map((newsArticle: any, index: Number) => (
-            <a
-              target="_blank"
-              href={newsArticle["url"]}
-              rel="nooppener noreferrer"
-            >
-              <NewsCard key={index} news={newsArticle} />
-            </a>
-          ))
-        )}
-      </section>
     </div>
   );
 }
