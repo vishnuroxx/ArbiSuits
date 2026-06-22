@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic -c database/alembic.ini upgrade head && fastapi dev main.py --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic -c database/alembic.ini upgrade head && fastapi run main.py --host 0.0.0.0 --port 8000 --proxy-headers"]

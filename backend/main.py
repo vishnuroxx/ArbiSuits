@@ -1,9 +1,32 @@
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from .api.routes import router
+from .api.limiter import limiter
 from .config import settings
 
 app = FastAPI(title=settings.app_name)
+
+# Apply CORS Middleware 
+# A server-side filter that automatically attaches specific HTTP headers to outgoing responses, 
+# instructing a web browser whether an external website is allowed to load the server's data. 
+# It acts as a configurable security gatekeeper, safely enabling cross-domain API connections 
+# for trusted frontends while blocking unauthorized third-party scripts. 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.allowed_origins.split(",")],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+# Apply Rate Limiter (slowapi)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
 app.include_router(router)
 
 if __name__ == "__main__":

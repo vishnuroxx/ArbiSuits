@@ -19,7 +19,7 @@ services:
     image: arbisuits_backend
     build: .
     env_file:
-      - ../.env
+      - ./.env
     environment:
       DATABASE_URL: postgresql+asyncpg://arbisuits:arbisuits@db:5432/arbisuits
     ports:

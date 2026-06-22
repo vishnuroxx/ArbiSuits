@@ -1,11 +1,12 @@
-import os 
+import os
+import time
 from dotenv import load_dotenv
 import finnhub
-import datetime 
+import datetime
 
 class NewsClient:
     load_dotenv()
-    API_KEY = os.getenv("NEWS_APIKEY")
+    API_KEY = os.getenv("FH_NEWS_APIKEY")
     def __init__(self):
         if not NewsClient.API_KEY:
             raise RuntimeError("Invalid API Key")
@@ -17,9 +18,18 @@ class NewsClient:
         return self.client.company_news(ticker, startDate, endDate)
 
 
-class News: 
+class News:
+    _cache: dict = {}
+    _TTL = 3600
+
     @staticmethod
-    def getNews(ticker : str, days: int):
-        endDate : str = datetime.datetime.today().date()
-        startDate : str = endDate - datetime.timedelta(days)
-        return NewsClient().query(ticker, startDate, endDate)
+    def getNews(ticker: str, days: int):
+        cached = News._cache.get((ticker, days))
+        if cached and cached[0] > time.time():
+            return cached[1]
+
+        endDate = datetime.datetime.today().date()
+        startDate = endDate - datetime.timedelta(days)
+        result = NewsClient().query(ticker, startDate, endDate)
+        News._cache[(ticker, days)] = (time.time() + News._TTL, result)
+        return result

@@ -13,7 +13,7 @@ from lxml import html
 from lxml.etree import ParserError
 import yfinance as yf
 
-import scraper_config as config
+from . import scraper_config as config
 
 
 # Create a reusable Regex Pattern Object which

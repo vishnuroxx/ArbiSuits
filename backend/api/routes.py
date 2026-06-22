@@ -1,11 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, HTTPException
 from ..models.backtestingModels import AnalyseRequest
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..backtester.orbitalBacktesting import analyser
-from ..screener.screener import run as run_screener
+from ..scraper.scraper import run as run_scraper
 from ..database.database import SessionLocal
 from ..models.databaseModels import KeyMetric, OverallMetric, BooleanMetric, QualitativeMetric
+from .limiter import limiter
 from sqlalchemy import select, and_
 
 
@@ -13,8 +13,9 @@ router = APIRouter()
 
 
 @router.post("/analyseTicker")
-async def analyse(req: AnalyseRequest):
-    ticker : str = req.ticker 
+@limiter.limit("30/minute")
+async def analyse(request: Request, req: AnalyseRequest):
+    ticker : str = req.ticker
     
     # SQL Statements for querying data from tables
     keyMetricsStmt = select(KeyMetric.epv, KeyMetric.ev, KeyMetric.roic, KeyMetric.oroic, KeyMetric.margin_of_safety, KeyMetric.notes).where(KeyMetric.ticker_id == ticker).order_by(KeyMetric.valuation_date.desc())
@@ -28,26 +29,23 @@ async def analyse(req: AnalyseRequest):
         booleanMetricsQuery = await db.execute(booleanMetricsStmt) 
         qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt) 
 
-    # convert query results to a single dictionary object
+    # one metric present => all are; absent => ticker not analysed yet (live analysis is offline-only)
     keyMetrics = keyMetricsQuery.mappings().first()
+    if keyMetrics is None:
+        raise HTTPException(404, "Ticker not analysed yet")
 
-    if keyMetrics is not None: # if one metric is none -> data is non-existent. we are using all data is available if one is available
-        overallMetrics = overallMetricsQuery.mappings().first()
-        booleanMetrics = booleanMetricsQuery.mappings().first()
-        qualitativeMetrics = qualitativeMetricsQuery.mappings().first()
-        return ({"keyMetrics" : keyMetrics,
-                 "overallMetrics" : overallMetrics,
-                 "booleanMetrics" : booleanMetrics,
-                 "qualitativeMetrics" : qualitativeMetrics})
-    else:
-        return analyser(req.ticker, req.settings)
+    return {
+        "keyMetrics": keyMetrics,
+        "overallMetrics": overallMetricsQuery.mappings().first(),
+        "booleanMetrics": booleanMetricsQuery.mappings().first(),
+        "qualitativeMetrics": qualitativeMetricsQuery.mappings().first(),
+    }
 
 
 @router.post("/companyNews")
-def getNews(req: NewsRequest):
-    print(req.ticker)
+@limiter.limit("10/minute")
+def getNews(request: Request, req: NewsRequest):
     return News.getNews(req.ticker, req.days)
-    
 
 
 @router.get("/test")
@@ -55,12 +53,15 @@ def test():
     return {}
 
 
-@router.get("/screenTickers")
-async def screen_tickers():
-    return {"tickers": await run_screener()}
+@router.get("/scrape")
+@limiter.limit("2/minute")
+async def scrape(request: Request):
+    return await run_scraper()
+
 
 @router.get("/getScreenerData")
-async def screen_tickers():
+@limiter.limit("30/minute")
+async def get_screener_data(request: Request):
     stmt = (
         select(KeyMetric.ticker_id, QualitativeMetric.company_name, KeyMetric.margin_of_safety)
                         .select_from(KeyMetric)
