@@ -8,7 +8,13 @@ from .api.routes import router
 from .api.limiter import limiter
 from .config import settings
 
-app = FastAPI(title=settings.app_name)
+is_prod = settings.environment == "production"
+app = FastAPI(
+    title=settings.app_name,
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
+)
 
 # Apply CORS Middleware 
 # A server-side filter that automatically attaches specific HTTP headers to outgoing responses, 
