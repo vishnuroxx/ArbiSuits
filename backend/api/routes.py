@@ -2,11 +2,10 @@ from fastapi import APIRouter, Request, HTTPException
 from ..models.backtestingModels import AnalyseRequest
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..scraper.scraper import run as run_scraper
 from ..database.database import SessionLocal
 from ..models.databaseModels import KeyMetric, OverallMetric, BooleanMetric, QualitativeMetric
 from .limiter import limiter
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, text
 
 
 router = APIRouter()
@@ -15,6 +14,7 @@ router = APIRouter()
 @router.post("/analyseTicker")
 @limiter.limit("30/minute")
 async def analyse(request: Request, req: AnalyseRequest):
+    # req.settings is intentionally unused — reserved for future live analysis on cache miss.
     ticker : str = req.ticker
     
     # SQL Statements for querying data from tables
@@ -53,10 +53,11 @@ def test():
     return {}
 
 
-@router.get("/scrape")
-@limiter.limit("2/minute")
-async def scrape(request: Request):
-    return await run_scraper()
+@router.get("/health")
+async def health():
+    async with SessionLocal() as db:
+        await db.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 @router.get("/getScreenerData")

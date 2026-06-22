@@ -25,7 +25,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - .:/app
+      - .:/backend
     depends_on:
       db:
         condition: service_healthy

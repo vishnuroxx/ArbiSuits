@@ -319,5 +319,5 @@ def analyser(ticker : str, settings : Settings):
 
 #test
 
-setting = Settings()
-analyser("Z", setting)
+# setting = Settings()
+# analyser("Z", setting)

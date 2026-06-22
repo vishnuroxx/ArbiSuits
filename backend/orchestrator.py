@@ -97,4 +97,5 @@ async def orchestrator() -> None:
         
         print("Successful for " + ticker)
       
-asyncio.run(orchestrator())
+if __name__ == "__main__":
+    asyncio.run(orchestrator())
