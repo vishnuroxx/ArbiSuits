@@ -1,7 +1,7 @@
-from datetime import date 
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, Text, Numeric, func, text, BOOLEAN
+from sqlalchemy import Date, DateTime, Text, Numeric, func, text, BOOLEAN
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -16,8 +16,10 @@ class User(Base):
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False, index=True)
-    display_name: Mapped[str | None] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    username: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
 
 class KeyMetric(Base):

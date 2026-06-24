@@ -1,13 +1,18 @@
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from sqlalchemy import and_, select, text
+
+from ..database.database import SessionLocal
+from ..handlers import auth
+from ..handlers.auth import get_current_user, verify_origin
+from ..models.authModels import LoginRequest, RegisterRequest
 from ..models.backtestingModels import AnalyseRequest
+from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..database.database import SessionLocal
-from ..models.databaseModels import KeyMetric, OverallMetric, BooleanMetric, QualitativeMetric
-from .limiter import limiter
-from sqlalchemy import select, and_, text
 
-
+limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
 
 
@@ -16,7 +21,7 @@ router = APIRouter()
 async def analyse(request: Request, req: AnalyseRequest):
     # req.settings is intentionally unused — reserved for future live analysis on cache miss.
     ticker : str = req.ticker
-    
+
     # SQL Statements for querying data from tables
     keyMetricsStmt = select(KeyMetric.epv, KeyMetric.ev, KeyMetric.roic, KeyMetric.oroic, KeyMetric.margin_of_safety, KeyMetric.notes).where(KeyMetric.ticker_id == ticker).order_by(KeyMetric.valuation_date.desc())
     overallMetricsStmt = select(OverallMetric.current_market_cap, OverallMetric.roic, OverallMetric.invested_capital, OverallMetric.estimated_intangibles, OverallMetric.average_interest_expense, OverallMetric.average_ebit, OverallMetric.average_debt, OverallMetric.prevailing_debt, OverallMetric.adjusted_assets, OverallMetric.total_liabilities, OverallMetric.prevailing_equity, OverallMetric.prevailing_cash, OverallMetric.net_ppe, OverallMetric.net_working_capital, OverallMetric.owners_earnings, OverallMetric.maintenance_capex, OverallMetric.estimated_reproduction_value, OverallMetric.market_value).where(OverallMetric.ticker_id == ticker).order_by(OverallMetric.valuation_date.desc())
@@ -25,9 +30,9 @@ async def analyse(request: Request, req: AnalyseRequest):
 
     async with SessionLocal() as db:
         keyMetricsQuery = await db.execute(keyMetricsStmt)
-        overallMetricsQuery = await db.execute(overallMetricsStmt) 
-        booleanMetricsQuery = await db.execute(booleanMetricsStmt) 
-        qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt) 
+        overallMetricsQuery = await db.execute(overallMetricsStmt)
+        booleanMetricsQuery = await db.execute(booleanMetricsStmt)
+        qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt)
 
     # one metric present => all are; absent => ticker not analysed yet (live analysis is offline-only)
     keyMetrics = keyMetricsQuery.mappings().first()
@@ -48,18 +53,6 @@ def getNews(request: Request, req: NewsRequest):
     return News.getNews(req.ticker, req.days)
 
 
-@router.get("/test")
-def test():
-    return {}
-
-
-@router.get("/health")
-async def health():
-    async with SessionLocal() as db:
-        await db.execute(text("SELECT 1"))
-    return {"status": "ok"}
-
-
 @router.get("/getScreenerData")
 @limiter.limit("30/minute")
 async def get_screener_data(request: Request):
@@ -71,6 +64,40 @@ async def get_screener_data(request: Request):
     )
 
     async with SessionLocal() as db:
-        query = await db.execute(stmt) 
+        query = await db.execute(stmt)
 
     return [row._asdict() for row in query]
+
+
+@router.post("/auth/register", dependencies=[Depends(verify_origin)])
+@limiter.limit("5/minute")
+async def register(request: Request, response: Response, req: RegisterRequest):
+    return await auth.register(req, response)
+
+
+@router.post("/auth/login", dependencies=[Depends(verify_origin)])
+@limiter.limit("10/minute")
+async def login(request: Request, response: Response, req: LoginRequest):
+    return await auth.login(req, response)
+
+
+@router.post("/auth/logout", dependencies=[Depends(verify_origin)])
+async def logout(response: Response):
+    return auth.logout(response)
+
+
+@router.get("/auth/me")
+async def me(user=Depends(get_current_user)):
+    return auth.me(user)
+
+
+@router.get("/test")
+def test():
+    return {}
+
+
+@router.get("/health")
+async def health():
+    async with SessionLocal() as db:
+        await db.execute(text("SELECT 1"))
+    return {"status": "ok"}
