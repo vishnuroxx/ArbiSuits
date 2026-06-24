@@ -32,14 +32,9 @@ export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen,
           Configure Filters
         </button>
         {user ? (
-          <>
-            <span className="nav-user" title={user.email}>
-              {user.username || user.email}
-            </span>
-            <button className="logout-button" onClick={onLogout}>
-              Logout
-            </button>
-          </>
+          <button className="logout-button" onClick={onLogout}>
+            Logout
+          </button>
         ) : (
           <button className="login-button" onClick={onLoginClick}>
             Login

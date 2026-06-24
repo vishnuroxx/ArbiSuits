@@ -1,19 +1,26 @@
-import { useEffect } from "react";
-import { STOCKS } from "../mock_data";
+import { useEffect, useState } from "react";
+import { getScreenerData } from "../api";
 import { useDragScroll } from "../utils/useDragScroll";
 
 export default function StockCarousel({ onSelect }: any) {
   const { ref, drag, handlers } = useDragScroll<HTMLDivElement>();
+  const [tickers, setTickers] = useState<string[]>([]);
+
+  useEffect(() => {
+    getScreenerData()
+      .then((rows) => setTickers(rows.map((r) => r.ticker_id)))
+      .catch(console.error);
+  }, []);
 
   // repeat enough to overflow the track, then duplicate for a seamless loop
-  const tickers = Object.keys(STOCKS);
-  const half = Array.from({ length: 6 }, () => tickers).flat();
+  const repeats = tickers.length ? Math.max(1, Math.ceil(20 / tickers.length)) : 0;
+  const half = Array.from({ length: repeats }, () => tickers).flat();
   const loop = [...half, ...half];
 
   // auto-scroll, paused while hovering or dragging
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !loop.length) return;
 
     let raf = 0;
     let paused = false;
@@ -38,7 +45,7 @@ export default function StockCarousel({ onSelect }: any) {
       el.removeEventListener("mouseenter", pause);
       el.removeEventListener("mouseleave", resume);
     };
-  }, []);
+  }, [tickers.length]);
 
   return (
     <section className="stock-carousel">

@@ -8,7 +8,7 @@ import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import LoginPanel from "./components/Panels/LoginPanel.tsx";
-import { STOCKS, mockNews } from "./mock_data";
+import { mockNews } from "./mock_data";
 import { analyseTicker, getCompanyNews, getMe, logout, type Settings } from "./api";
 import Screener from "./components/Screener.tsx";
 import type { AnalyseResponse, AuthUser } from "./api";
@@ -131,10 +131,7 @@ function App() {
         <StockDataCard
           data={data}
           news={news}
-          onSelect={(t: string) => {
-            setData(STOCKS[t]);
-            setTicker(t);
-          }}
+          onSelect={(t: string) => setTicker(t)}
         />
       ) : (
         <LandingBody

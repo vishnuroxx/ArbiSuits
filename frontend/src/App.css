@@ -331,6 +331,7 @@ button:disabled {
   grid-template-columns: 2fr 1fr;
   gap: 20px;
   align-items: stretch;
+  margin-bottom: 20px;
 }
 .bottom-row > section {
   margin-bottom: 0;
@@ -376,6 +377,9 @@ input[type="range"] {
 }
 
 .screener-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
@@ -423,6 +427,75 @@ input[type="range"] {
   width: 1%;
   white-space: nowrap;
   text-align: right;
+}
+
+.screener-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  width: 100%;
+  max-width: 320px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 16px;
+  transition: border-color 0.15s ease;
+}
+
+.screener-search:focus-within {
+  border-color: var(--accent);
+}
+
+.screener-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Chillax', sans-serif;
+  font-size: 14px;
+}
+
+.screener-search input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* hide the browser's native (blue) search clear button — replaced by .screener-clear */
+.screener-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.screener-clear {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.screener-clear:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.screener-empty {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.45);
+  padding: 28px;
+  font-size: 14px;
 }
 
 
@@ -607,17 +680,6 @@ input[type="range"] {
 }
 
 /* --- Auth --- */
-.nav-user {
-  display: flex;
-  align-items: center;
-  max-width: 160px;
-  overflow: hidden;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .logout-button {
   background: transparent;
   color: var(--text);
