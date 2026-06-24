@@ -7,10 +7,11 @@ import { useEffect, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
+import LoginPanel from "./components/Panels/LoginPanel.tsx";
 import { STOCKS, mockNews } from "./mock_data";
-import { analyseTicker, getCompanyNews, type Settings } from "./api";
+import { analyseTicker, getCompanyNews, getMe, logout, type Settings } from "./api";
 import Screener from "./components/Screener.tsx";
-import type { AnalyseResponse } from "./api";
+import type { AnalyseResponse, AuthUser } from "./api";
 
 function App() {
   const [data, setData] = useState<AnalyseResponse | null>(null);
@@ -38,6 +39,22 @@ function App() {
   const [news, setNews] = useState(mockNews);
 
   const [screenerData, setScreenerData] = useState(null);
+
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  const [isLoginOpen, setLoginOpen] = useState(false);
+
+  useEffect(() => {
+    getMe()
+      .then(setUser)
+      .catch(() => setUser(null));
+  }, []);
+
+  async function handleLogout() {
+    await logout();
+    setUser(null);
+    goHome();
+  }
 
   useEffect(() => {
     (async () => {
@@ -98,6 +115,9 @@ function App() {
         setSettingsOpen={setSettingsOpen}
         setIsNewsOpen={setIsNewsOpen}
         setScreener={setScreener}
+        user={user}
+        onLoginClick={() => setLoginOpen(true)}
+        onLogout={handleLogout}
       />
       {screenerOpen ? (
         <Screener
@@ -130,6 +150,10 @@ function App() {
           setIsNewsOpen={setIsNewsOpen}
           tempGetNews={handleNews}
         />
+      )}
+
+      {isLoginOpen && (
+        <LoginPanel setLoginOpen={setLoginOpen} onAuthed={setUser} />
       )}
 
       {isSettingsOpen && (

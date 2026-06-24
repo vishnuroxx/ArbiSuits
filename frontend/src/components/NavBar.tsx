@@ -1,4 +1,4 @@
-export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen, setScreener }: any) {
+export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen, setScreener, user, onLoginClick, onLogout }: any) {
   return (
     <nav className="nav">
       <div
@@ -31,6 +31,20 @@ export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen,
         >
           Configure Filters
         </button>
+        {user ? (
+          <>
+            <span className="nav-user" title={user.email}>
+              {user.username || user.email}
+            </span>
+            <button className="logout-button" onClick={onLogout}>
+              Logout
+            </button>
+          </>
+        ) : (
+          <button className="login-button" onClick={onLoginClick}>
+            Login
+          </button>
+        )}
       </div>
     </nav>
   );
