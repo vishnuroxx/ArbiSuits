@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Stub the axios instance so we can assert what the API layer sends, without a network call.
+const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+vi.mock("axios", () => ({ default: { create: () => ({ post, get }) } }));
+
+import {
+  analyseTicker,
+  getCompanyNews,
+  getMe,
+  getScreenerData,
+  login,
+  logout,
+  register,
+  type Settings,
+} from "../api";
+
+const settings: Settings = {
+  taxRate: 0.38,
+  costOfEquity: 0.1,
+  RNDmultiplier: 10,
+  SGAmultiplier: 5,
+  currentRatioSensitivity: 1.5,
+  priceToEarningsRatioSensitivity: 30,
+  debtToAssetsRatio: 0.25,
+};
+
+beforeEach(() => {
+  post.mockReset();
+  get.mockReset();
+});
+
+describe("api client", () => {
+  it("login posts credentials and returns the user", async () => {
+    post.mockResolvedValue({ data: { id: "1", email: "a@b.com", username: null } });
+    const user = await login("a@b.com", "pw");
+    expect(post).toHaveBeenCalledWith("/auth/login", { email: "a@b.com", password: "pw" });
+    expect(user.email).toBe("a@b.com");
+  });
+
+  it("register passes the username through", async () => {
+    post.mockResolvedValue({ data: { id: "1", email: "a@b.com", username: "ann" } });
+    await register("a@b.com", "pw", "ann");
+    expect(post).toHaveBeenCalledWith("/auth/register", {
+      email: "a@b.com",
+      password: "pw",
+      username: "ann",
+    });
+  });
+
+  it("register defaults a missing username to null", async () => {
+    post.mockResolvedValue({ data: {} });
+    await register("a@b.com", "pw");
+    expect(post).toHaveBeenCalledWith("/auth/register", {
+      email: "a@b.com",
+      password: "pw",
+      username: null,
+    });
+  });
+
+  it("analyseTicker posts the ticker and settings", async () => {
+    post.mockResolvedValue({ data: { keyMetrics: {} } });
+    await analyseTicker("AAPL", settings);
+    expect(post).toHaveBeenCalledWith("/analyseTicker", { ticker: "AAPL", settings });
+  });
+
+  it("getCompanyNews posts the ticker and day range", async () => {
+    post.mockResolvedValue({ data: [{ headline: "hi" }] });
+    const news = await getCompanyNews("AAPL", 3);
+    expect(post).toHaveBeenCalledWith("/companyNews", { ticker: "AAPL", days: 3 });
+    expect(news?.[0].headline).toBe("hi");
+  });
+
+  it("getCompanyNews short-circuits when no ticker is given", async () => {
+    const news = await getCompanyNews("", 3);
+    expect(news).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("getScreenerData fetches the screener rows", async () => {
+    get.mockResolvedValue({
+      data: [{ ticker_id: "AAPL", company_name: "Apple", margin_of_safety: 0.25 }],
+    });
+    const rows = await getScreenerData();
+    expect(get).toHaveBeenCalledWith("/getScreenerData");
+    expect(rows[0].ticker_id).toBe("AAPL");
+  });
+
+  it("getMe reads the current user", async () => {
+    get.mockResolvedValue({ data: { id: "1", email: "a@b.com", username: null } });
+    const user = await getMe();
+    expect(get).toHaveBeenCalledWith("/auth/me");
+    expect(user.id).toBe("1");
+  });
+
+  it("logout posts to the logout endpoint", async () => {
+    post.mockResolvedValue({ data: undefined });
+    await logout();
+    expect(post).toHaveBeenCalledWith("/auth/logout");
+  });
+});

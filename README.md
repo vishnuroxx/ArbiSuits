@@ -22,12 +22,16 @@
    - 4.6 [Discord/Telegram Bot](#46-discordtelegram-bot)
 5. [Tech Stack](#5-tech-stack)
 6. [Architecture & Database Schema](#6-architecture--database-schema)
-7. [Timeline](#7-timeline)
-   - 7.1 [Milestone 1](#71-milestone-1)
-   - 7.2 [Milestone 2](#72-milestone-2)
-   - 7.3 [Milestone 3](#73-milestone-3)
-8. [Software Engineering Practices](#8-software-engineering-practices)
-9. [Conclusion](#9-conclusion)
+7. [Testing & Quality Assurance](#7-testing--quality-assurance)
+   - 7.1 [Coverage](#71-coverage)
+   - 7.2 [Tooling](#72-tooling)
+   - 7.3 [Running the Tests](#73-running-the-tests)
+8. [Timeline](#8-timeline)
+   - 8.1 [Milestone 1](#81-milestone-1)
+   - 8.2 [Milestone 2](#82-milestone-2)
+   - 8.3 [Milestone 3](#83-milestone-3)
+9. [Software Engineering Practices](#9-software-engineering-practices)
+10. [Conclusion](#10-conclusion)
 
 ---
 
@@ -438,9 +442,42 @@ The seven valuation parameters currently live only in the browser. To make a use
 
 ---
 
-## 7. Timeline
+## 7. Testing & Quality Assurance
 
-### 7.1 Milestone 1 — Technical Proof of Concept ✅ Completed
+ArbiSuits has **57 automated tests** — 27 backend, 30 front end — spanning unit, component and integration levels. The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation read path, the screener) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic.
+
+### 7.1 Coverage
+
+| Layer | Where | What it covers |
+|---|---|---|
+| Unit (backend) | `backend/tests/test_auth_unit.py` | password hashing (round-trip, salting, 72-byte truncation), safe user serialization, JWT cookie issue/decode, the origin / CSRF check |
+| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, email normalization, screener ranking & exclusion, analyse cache-hit and cache-miss, the news endpoint |
+| Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts` | every API-client call (endpoint + payload + return), and the currency / percentage / number formatters |
+| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx` | screener search, filtering, empty state, selection, loading and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display |
+
+### 7.2 Tooling
+
+- **Backend** — pytest, pytest-asyncio, and httpx (driving the app in-process via `ASGITransport`). Integration tests run against a disposable `arbisuits_test` PostgreSQL database, created and migrated with the project's real Alembic migrations so the schema matches production. Tables are truncated between tests, the rate limiter is disabled, and the FMP / Finnhub calls are stubbed.
+- **Frontend** — Vitest with React Testing Library and a jsdom environment; `axios` and the API client are mocked so component tests exercise behaviour, not the network.
+
+### 7.3 Running the Tests
+
+```bash
+# Backend — 27 tests (creates/migrates arbisuits_test automatically)
+python -m pytest backend/tests
+
+# Backend — unit tests only, no database required
+python -m pytest backend/tests/test_auth_unit.py
+
+# Frontend — 30 tests
+cd frontend && npm run test
+```
+
+---
+
+## 8. Timeline
+
+### 8.1 Milestone 1 — Technical Proof of Concept ✅ Completed
 
 Goal: prove the core idea end to end, that we can pull the right data and put a price-distressed, legally-flagged shortlist in front of a user.
 
@@ -451,7 +488,7 @@ Delivered:
 
 How we knew it was done: running the pipeline over a live universe produced a non-trivial shortlist of distressed, news-corroborated tickers, and the front end could request and display data for any of them.
 
-### 7.2 Milestone 2 — Prototype ✅ Completed
+### 8.2 Milestone 2 — Prototype ✅ Completed
 
 Goal: turn the raw shortlist into something an investor can act on, with real valuations, a dashboard, and accounts.
 
@@ -469,7 +506,7 @@ Rooms for improvement:
 - Collectively, we need to invest more time in experimenting different approaches.
 
 
-### 7.3 Milestone 3 — Extension 🔭 Planned
+### 8.3 Milestone 3 — Extension 🔭 Planned
 
 Goal: Improve the current backtester and screener implementation. Deploy workable application. Add AI powered qualitative analysis to assist in generating stock contexts and settings parameters based on prevailing industry/company contexts. Experiment with different formulas for backtester and screener metrics to maximise "buy" postives.
 
@@ -481,7 +518,7 @@ Planned:
 
 ---
 
-## 8. Software Engineering Practices
+## 9. Software Engineering Practices
 
 This section walks through how the project was actually built, stage by stage, and the evidence behind each.
 
@@ -503,7 +540,7 @@ We worked on GitHub with a pull-request flow rather than pushing straight to mai
 
 ### Testing and quality
 
-Honestly, this is the part with the most room for improvement. Today we lean on manual and integration testing, running the whole pipeline end to end, hitting the endpoints, and checking the dashboard against what we expect, backed by static safety nets: TypeScript type-checking in the front-end build, ESLint, and Pydantic validating every request and response on the backend. What we are missing is an automated test suite. The valuation formulas are the obvious first target because they are pure functions of their inputs, so a set of known-answer tests there would catch regressions cheaply. Component tests on the front end and a CI job that runs lint, type-check and tests on every pull request are the next steps.
+Quality rests on two layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7 — 57 tests spanning unit, component and integration levels, covering authentication, the valuation read path, and the screener, with all external APIs stubbed so the suite is fast and deterministic. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test, line-coverage reporting, and a CI job that runs lint, type-check and both suites on every pull request.
 
 ### Security
 
@@ -515,6 +552,6 @@ A Dockerfile and docker-compose bring up PostgreSQL and the backend together, an
 
 ---
 
-## 9. Conclusion
+## 10. Conclusion
 
 ArbiSuits is an Apollo 11 targeted NUS Orbital project exploring the intersection of financial analysis, news investigation and AI-assisted research. By combining legal-filing ingestion, conservative intrinsic valuation, and a focused investment dashboard. Our project aims to make legal-arbitrage research more accessible to retail investors.
