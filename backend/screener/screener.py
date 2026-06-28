@@ -44,10 +44,11 @@ async def run() -> list[str]:
         universe = await discover_universe(session, config, sec_headers, sec_throttle)
         price_signals = await screen_prices(list(universe), config)
 
+        # select only stocks that pass the price screen
         screened_targets = {
             ticker: universe[ticker]
-            for ticker, signal in price_signals.items()
-            if signal.passes_price_screen
+                for ticker, signal in price_signals.items()
+                if signal.passes_price_screen
         }
 
         event_sec_filings, event_news = await fetch_event_records(
@@ -72,11 +73,9 @@ async def run() -> list[str]:
     return [ticker for ticker, *_ in candidates]
 
 
-def runScreener() -> list:
+async def runScreener() -> list:
     """Run the screener and write the ticker list to configured output."""
-    
-    tickers = asyncio.run(run())
-    
+    tickers = await run()
     # To remove
     # config = load_config()
     # # Writes the ticker's symbols as text into output file.

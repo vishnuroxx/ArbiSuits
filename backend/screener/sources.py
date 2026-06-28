@@ -69,7 +69,7 @@ async def screen_prices(tickers: list[str], config: ScreenerConfig) -> dict[str,
     download = partial(
         yf.download,
         " ".join(tickers),
-        period="1y", # Download 1 year of historical price data.
+        period="2y", # Download 1 year of historical price data.
         interval="1d", # Use daily data.
         auto_adjust=False, # Do not auto-adjust prices for dividends/splits.
         progress=False,
