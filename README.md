@@ -82,7 +82,7 @@ they happen.
 
 - As a retail investor with no legal background, I want a plain-language summary of what a company's legal filing actually means, so that I can understand the real risk without reading dense court documents myself.
 
-- As a retail investor, I want to see the Arbi-Score — a clear visual showing the gap between a stock's price drop and its actual financial exposure — so that I can quickly judge whether the market has overreacted.
+- As a retail investor, I want to see the Arbi-Score - a clear visual showing the gap between a stock's price drop and its actual financial exposure - so that I can quickly judge whether the market has overreacted.
 
 - As a retail investor, I want the Arbi-Score model to be explainable so that I can be confident in the calculations and justifications.
 
@@ -92,7 +92,7 @@ ArbiSuits sits on top of a fairly old idea. Value investing, in the Graham and B
 
 The hard part in practice is two-fold. Estimating intrinsic value takes real work, and genuine bargains are rare, so you have to look at a lot of companies to find a few worth buying. ArbiSuits attacks both ends. The screener narrows thousands of listed companies down to a handful that have sold off hard, and the valuation engine does the conservative intrinsic-value maths on each survivor.
 
-The specific angle is legal and regulatory shocks. When a lawsuit, an investigation, a recall or a sanction hits the news, the share price often falls by far more than the eventual financial damage turns out to be, because fear is easier to price than a court outcome. Those over-reactions are where the bargains hide. It is also why the legal-intelligence module (§4.5) matters to the long-term vision: reading the actual filing and estimating the real exposure is how you tell a genuine over-reaction from a company that deserved the drop.
+The specific angle is legal and regulatory shocks. When a lawsuit, an investigation, a recall or a sanction hits the news, the share price often falls by far more than the eventual financial damage turns out to be, because fear is easier to price than a court outcome. Those over-reactions are where the bargains hide. 
 
 ---
 
@@ -225,7 +225,7 @@ Helps data-driven investors continuously monitor and evaluate their targeted ass
 
 > **Status: Planned (Milestone 3).** This is the project's intended AI core, but it is **not yet implemented** — The ingestion engine (§4.1) already produces the keyword-filtered, LLM-ready text this pipeline will consume, so the upstream contract is in place. We just need to chunk and embed these data and store them inside a vector database.
 
-Planned as the core legal intelligence module, this LangChain RAG pipeline will evaluate unstructured SEC PDFs against historical case data stored in a Pinecone vector database. By cross-referencing the raw ingestion data, the AI mathematically predicts the actual risk of litigation distress. This system instantly translates complex, dense legal threats into concise, bullet point summaries, giving retail investors immediate clarity on a company's specific liability clauses.
+Planned as the core  intelligence module, this LangChain RAG pipeline will evaluate unstructured SEC PDFs against historical case data stored in a Pinecone vector database. By cross-referencing the raw ingestion data, the AI mathematically predicts the actual risk of distress and catalysts for recovery. This system instantly translates complex, dense threats and catalysts into concise, bullet point summaries, giving retail investors immediate clarity on a company's specific liability clauses.
 
 ![Predictive LLM RAG](./public/predictiveLLM.drawio.png)
 
@@ -463,17 +463,21 @@ Delivered:
 - User accounts with register / login / logout, backed by bcrypt password hashing and JWT cookies.
 - A refined dashboard UIUX that is user-friendly and easy to navigate.
 
+Rooms for improvement:
+- The backtester provides erroneous/extremet valuations like a margin-of-safety of 500%. Although this is remotely possibl, it is more likely that some erroneous calculation is corrupting the values. More comprehensive testing is required along with manual verification to improve quality of backtester.
+- The screener regularly proposes stocks that fail basic graham/buffett style quality checks. We need to experiement with other screener strategies and compare the results to find one more suitable.
+- Collectively, we need to invest more time in experimenting different approaches.
+
 
 ### 7.3 Milestone 3 — Extension 🔭 Planned
 
-Goal: add the legal-intelligence layer and the position-management features that turn ArbiSuits from a screener into an ongoing research companion.
+Goal: Improve the current backtester and screener implementation. Deploy workable application. Add AI powered qualitative analysis to assist in generating stock contexts and settings parameters based on prevailing industry/company contexts. Experiment with different formulas for backtester and screener metrics to maximise "buy" postives.
 
 Planned:
 
 - A Predictive LLM (RAG) module that chunks and embeds the ingestion text into a vector database, then uses a retrieval-augmented LangChain pipeline to pull the relevant liability clauses out of a filing and estimate a maximum probable fine (§4.5).
-- Portfolio analysis backed by the `portfolio` and `portfolio_evaluations` tables, re-checking each holding's EPV and price over time and returning a hold / sell / add call with reasoning (§4.4).
 - A Discord / Telegram notification bot, driven by the `alerts` table, that fires when a user's margin-of-safety or price threshold is crossed (§4.6).
-- A backtesting pass that replays the Arbi-Score against historical legal events to confirm the signal would have flagged known over-reactions before they recovered.
+- A backtesting pass that replays the Arbi-Score against historical  events to confirm the signal would have flagged known over-reactions before they recovered.
 
 ---
 
@@ -483,11 +487,11 @@ This section walks through how the project was actually built, stage by stage, a
 
 ### Requirements
 
-We started from the user stories in §3.3 rather than a feature wishlist. Each story is written from the point of view of a retail investor with a specific frustration. One requirement we set early and have stuck to is that ArbiSuits is a research tool, not an advisor: it explains and ranks, it never tells anyone to buy or sell, and it never places a trade. We also focused heavily on explainability and grounded each decision we made.
+We started from the user stories in 3.3 rather than a feature wishlist. Each story is written from the point of view of a retail investor with a specific frustration. One requirement we set early and have stuck to is that ArbiSuits is a research tool, not an advisor: it explains and ranks, it never tells anyone to buy or sell, and it never places a trade. We also focused heavily on explainability and grounded each decision we made.
 
 ### Design
 
-The big architectural decision was to split the system into an offline pipeline that does the heavy lifting and an online API that just serves results. The screener, valuation engine and orchestrator talk to four external data providers and chew through five years of statements per company. So the pipeline writes finished numbers into PostgreSQL and the API reads them back. The dashboard stays fast, and a provider being slow or rate-limiting us never turns into a slow page. The three diagrams in `public/` (the ingestion pipeline, the RAG flow, and the overall architecture) are the design we worked from.
+The big architectural decision was to split the system into an offline pipeline that does the heavy lifting annalysis and online APIs that just collects data. The screener, valuation engine and orchestrator talk to four external data providers and chew through five years of statements per company. So the pipeline writes finished numbers into PostgreSQL and the API reads them back. The dashboard stays fast, and a provider being slow or rate-limiting us never turns into a slow page. The three diagrams in `public/` (the ingestion pipeline, the RAG flow, and the overall architecture) are the design we worked from.
 
 ### Implementation
 
@@ -499,7 +503,7 @@ We worked on GitHub with a pull-request flow rather than pushing straight to mai
 
 ### Testing and quality
 
-Honestly, this is the part with the most room to grow. Today we lean on manual and integration testing, running the whole pipeline end to end, hitting the endpoints, and checking the dashboard against what we expect, backed by static safety nets: TypeScript type-checking in the front-end build, ESLint, and Pydantic validating every request and response on the backend. What we are missing is an automated test suite. The valuation formulas are the obvious first target because they are pure functions of their inputs, so a set of known-answer tests there would catch regressions cheaply. Component tests on the front end and a CI job that runs lint, type-check and tests on every pull request are the next steps.
+Honestly, this is the part with the most room for improvement. Today we lean on manual and integration testing, running the whole pipeline end to end, hitting the endpoints, and checking the dashboard against what we expect, backed by static safety nets: TypeScript type-checking in the front-end build, ESLint, and Pydantic validating every request and response on the backend. What we are missing is an automated test suite. The valuation formulas are the obvious first target because they are pure functions of their inputs, so a set of known-answer tests there would catch regressions cheaply. Component tests on the front end and a CI job that runs lint, type-check and tests on every pull request are the next steps.
 
 ### Security
 
