@@ -444,7 +444,7 @@ The seven valuation parameters currently live only in the browser. To make a use
 
 ## 7. Testing & Quality Assurance
 
-ArbiSuits has **57 automated tests** — 27 backend, 30 front end — spanning unit, component and integration levels. The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation read path, the screener) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic.
+ArbiSuits has **57 automated tests** which includes 27 backend and 30 frontend tests, spanning unit, component and integration levels. The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation read path, the screener) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic.
 
 ### 7.1 Coverage
 
