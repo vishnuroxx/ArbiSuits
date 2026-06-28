@@ -4,7 +4,7 @@ from .models.databaseModels import KeyMetric, OverallMetric, BooleanMetric, Qual
 from .backtester.orbitalBacktesting import analyser
 from .screener.screener import runScreener
 from .models.backtestingModels import Settings
-import asyncio
+
 
 
 

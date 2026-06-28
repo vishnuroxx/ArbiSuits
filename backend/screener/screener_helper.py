@@ -154,8 +154,8 @@ def price_signal(ticker: str, data: Any) -> PriceSignal:
         high_52w=high,
         distance_from_52w_low=pct_change(low, current),
         # Drawdown is the peak-to-trough decline during a specific period. Drawdown = (curr_price - close) / close.
-        drawdown_30d=pct_change(to_float(closes.iloc[-22]) if len(closes) >= 22 else None, current),
-        drawdown_5d=pct_change(to_float(closes.iloc[-6]) if len(closes) >= 6 else None, current),
+        drawdown_30d=pct_change(to_float(closes.iloc[len(closes)-22 : ].max()) if len(closes) >= 22 else None, current),
+        drawdown_5d=pct_change(to_float(closes.iloc[len(closes)- 6].max()) if len(closes) >= 6 else None, current),
         volume_ratio_30d=volume_ratio,
     )
 
