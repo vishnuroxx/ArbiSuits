@@ -8,10 +8,16 @@ import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import LoginPanel from "./components/Panels/LoginPanel.tsx";
-import { mockNews } from "./mock_data";
-import { analyseTicker, getCompanyNews, getMe, logout, type Settings } from "./api";
+
+import {
+  analyseTicker,
+  getCompanyNews,
+  getMe,
+  logout,
+  type Settings,
+} from "./api";
 import Screener from "./components/Screener.tsx";
-import type { AnalyseResponse, AuthUser } from "./api";
+import type { AnalyseResponse, AuthUser, NewsItem } from "./api";
 
 function App() {
   const [data, setData] = useState<AnalyseResponse | null>(null);
@@ -36,7 +42,7 @@ function App() {
 
   const [isNewsOpen, setIsNewsOpen] = useState(false);
 
-  const [news, setNews] = useState(mockNews);
+  const [news, setNews] = useState<NewsItem[] | null>(null);
 
   const [screenerData, setScreenerData] = useState(null);
 
@@ -59,6 +65,7 @@ function App() {
   useEffect(() => {
     (async () => {
       await handleNews();
+      console.log(ticker);
       handleAnalysis();
     })();
   }, [ticker]);

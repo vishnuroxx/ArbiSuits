@@ -4,4 +4,15 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: {
+      '/analyseTicker' : 'http://localhost:8000',
+      '/companyNews' : 'http://localhost:8000',
+      '/handleNews' : 'http://localhost:8000',
+      '/handleAnalysis' : 'http://localhost:8000',
+      '/getScreenerData' : 'http://localhost:8000',
+      '/health' : 'http://localhost:8000'
+
+    }
+  }
 })

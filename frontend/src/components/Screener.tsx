@@ -12,7 +12,10 @@ export default function Screener({
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (!screenerData) getScreenerData().then(setScreenerData).catch(console.error);
+    if (!screenerData) {
+      getScreenerData().then(setScreenerData).catch(console.error);
+      console.log(screenerData);
+    }
   }, []);
 
   const filtered = useMemo(() => {
@@ -22,7 +25,7 @@ export default function Screener({
     return screenerData.filter(
       (s: any) =>
         s["ticker_id"]?.toLowerCase().includes(q) ||
-        s["company_name"]?.toLowerCase().includes(q)
+        s["company_name"]?.toLowerCase().includes(q),
     );
   }, [screenerData, query]);
 

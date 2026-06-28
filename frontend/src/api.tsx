@@ -57,10 +57,12 @@ export async function analyseTicker(ticker: string, settings: Settings) {
     ticker,
     settings,
   });
+  console.log(data);
   return data;
 }
 
 export async function getCompanyNews(ticker: string, days: number) {
+  if (!ticker) return null;
   const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days });
   return data;
 }
@@ -70,7 +72,11 @@ export async function getScreenerData() {
   return data;
 }
 
-export async function register(email: string, password: string, username?: string) {
+export async function register(
+  email: string,
+  password: string,
+  username?: string,
+) {
   const { data } = await api.post<AuthUser>("/auth/register", {
     email,
     password,

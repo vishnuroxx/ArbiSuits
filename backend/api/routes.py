@@ -11,10 +11,10 @@ from ..models.backtestingModels import AnalyseRequest
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric
 from ..models.newsModel import NewsRequest
 from ..news.news import News
+from ..utils import analyseAndStore
 
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
-
 
 @router.post("/analyseTicker")
 @limiter.limit("30/minute")
@@ -37,7 +37,15 @@ async def analyse(request: Request, req: AnalyseRequest):
     # one metric present => all are; absent => ticker not analysed yet (live analysis is offline-only)
     keyMetrics = keyMetricsQuery.mappings().first()
     if keyMetrics is None:
-        raise HTTPException(404, "Ticker not analysed yet")
+        await analyseAndStore(ticker)
+    
+    async with SessionLocal() as db:
+        keyMetricsQuery = await db.execute(keyMetricsStmt)
+        overallMetricsQuery = await db.execute(overallMetricsStmt)
+        booleanMetricsQuery = await db.execute(booleanMetricsStmt)
+        qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt)
+
+    keyMetrics = keyMetricsQuery.mappings().first()
 
     return {
         "keyMetrics": keyMetrics,
@@ -60,11 +68,14 @@ async def get_screener_data(request: Request):
         select(KeyMetric.ticker_id, QualitativeMetric.company_name, KeyMetric.margin_of_safety)
                         .select_from(KeyMetric)
                         .join(QualitativeMetric, and_(KeyMetric.ticker_id == QualitativeMetric.ticker_id, KeyMetric.valuation_date == QualitativeMetric.valuation_date))
+                        .where(QualitativeMetric.is_screener == True)
                         .order_by(KeyMetric.margin_of_safety.desc())
     )
 
     async with SessionLocal() as db:
         query = await db.execute(stmt)
+
+
 
     return [row._asdict() for row in query]
 

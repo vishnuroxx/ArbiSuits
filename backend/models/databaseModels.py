@@ -85,3 +85,6 @@ class QualitativeMetric(Base):
     description: Mapped[str] = mapped_column(Text)
     sector: Mapped[str]  = mapped_column(Text)
 
+    #Screner Flag to filter only screener stocks
+    is_screener: Mapped[bool] = mapped_column(BOOLEAN, server_default="true")
+
