@@ -2,6 +2,10 @@ from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 
 class Settings(BaseSettings):
@@ -11,7 +15,7 @@ class Settings(BaseSettings):
     app_name: str = "ArbiSuits"
     database_url: str = "postgresql+asyncpg://arbisuits:arbisuits@localhost:5432/arbisuits"
     allowed_origins: str = "http://localhost:5173"
-    jwt_secret: str
+    jwt_secret: str = os.getenv("JWT_SECRET")
     jwt_expire_days: int = 30
 
     @model_validator(mode="after")

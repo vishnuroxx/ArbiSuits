@@ -6,7 +6,8 @@ import datetime
 
 class NewsClient:
     load_dotenv()
-    API_KEY = os.getenv("FH_NEWS_APIKEY")
+    API_KEY = os.getenv("NEWS_APIKEY")
+    
     def __init__(self):
         if not NewsClient.API_KEY:
             raise RuntimeError("Invalid API Key")
@@ -15,7 +16,8 @@ class NewsClient:
 
     
     def query(self, ticker : str, startDate: str , endDate : str):
-        return self.client.company_news(ticker, startDate, endDate)
+        
+        return self.client.company_news(ticker, _from=startDate, to=endDate)
 
 
 class News:
