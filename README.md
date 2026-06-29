@@ -554,4 +554,4 @@ A Dockerfile and docker-compose bring up PostgreSQL and the backend together, an
 
 ## 10. Conclusion
 
-ArbiSuits is an Apollo 11 targeted NUS Orbital project exploring the intersection of financial analysis, news investigation and AI-assisted research. By combining legal-filing ingestion, conservative intrinsic valuation, and a focused investment dashboard. Our project aims to make legal-arbitrage research more accessible to retail investors.
+ArbiSuits is an Apollo 11 targeted NUS Orbital project exploring the intersection of financial analysis, news investigation and AI-assisted research. By combining filing ingestion, conservative intrinsic valuation, and a focused investment dashboard. Our project aims to make arbitrage research more accessible to retail investors.
