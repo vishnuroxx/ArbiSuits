@@ -6,8 +6,8 @@ import {
 
 export default function KeyMetrics({ label, value }: any) {
   const displayVal = PERCENTAGE_METRICS.includes(label)
-    ? formatPercentage(value.value)
-    : formatCurrency(value.value);
+    ? formatPercentage(value)
+    : formatCurrency(value);
 
   return (
     <div className="card">
@@ -15,9 +15,7 @@ export default function KeyMetrics({ label, value }: any) {
         {label}
       </p>
 
-      <p className="card-value">
-        {displayVal} {value.note !== "NIL" ? value.note : null}
-      </p>
+      <p className="card-value">{displayVal}</p>
     </div>
   );
 }

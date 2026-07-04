@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Text, Numeric, func, text, BOOLEAN
+from sqlalchemy import Date, DateTime, Text, Numeric, func, text, BOOLEAN, TEXT
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -25,13 +25,14 @@ class User(Base):
 class KeyMetric(Base):
     __tablename__ = "key_metrics"
     ticker_id: Mapped[str] = mapped_column(Text, primary_key=True)
-    valuation_date: Mapped[date] = mapped_column(Date)
+    valuation_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    
     epv: Mapped[int] = mapped_column(Numeric)
     ev: Mapped[int] = mapped_column(Numeric)
     roic: Mapped[float] = mapped_column(Numeric)
     oroic: Mapped[float] = mapped_column(Numeric)
     margin_of_safety: Mapped[float] = mapped_column(Numeric)
-    notes: Mapped[dict | None] = mapped_column(JSONB)
+  
 
 
 class BooleanMetric(Base):
@@ -41,14 +42,22 @@ class BooleanMetric(Base):
     
     sufficient_current_ratio: Mapped[bool] = mapped_column(BOOLEAN)
     sufficient_current_ratio_value: Mapped[float | None] = mapped_column(Numeric)
+
     reasonable_price_to_earnings_ratio: Mapped[bool] = mapped_column(BOOLEAN)
     reasonable_price_to_earnings_ratio_value: Mapped[float | None] = mapped_column(Numeric)
+
     conservatively_financed: Mapped[bool] = mapped_column(BOOLEAN)
     conservatively_financed_value: Mapped[float | None] = mapped_column(Numeric)
+
     no_losses: Mapped[bool] = mapped_column(BOOLEAN)
     no_losses_value: Mapped[date | None] = mapped_column(Date)
-    consistent_growth: Mapped[bool] = mapped_column(BOOLEAN)
-    consistent_growth_value: Mapped[float | None] = mapped_column(Numeric)
+
+    share_buy_backs: Mapped[bool] = mapped_column(BOOLEAN)
+    share_buy_backs_value: Mapped[int | None] = mapped_column(Numeric)
+
+    sufficient_earnings_yield: Mapped[bool] = mapped_column(BOOLEAN) 
+    sufficient_earnings_yield_value: Mapped[int | None] = mapped_column(TEXT) 
+
 
 
 class OverallMetric(Base):
@@ -56,24 +65,14 @@ class OverallMetric(Base):
     ticker_id: Mapped[str] = mapped_column(Text, primary_key=True)
     valuation_date: Mapped[date] = mapped_column(Date, primary_key=True)
 
-    current_market_cap: Mapped[int] = mapped_column(Numeric)
-    roic: Mapped[float] = mapped_column(Numeric)
-    invested_capital: Mapped[int] = mapped_column(Numeric)
-    estimated_intangibles: Mapped[int] = mapped_column(Numeric)
-    average_interest_expense: Mapped[int] = mapped_column(Numeric)
-    average_ebit: Mapped[int] = mapped_column(Numeric)
-    average_debt: Mapped[int] = mapped_column(Numeric)
-    prevailing_debt: Mapped[int] = mapped_column(Numeric)
-    adjusted_assets: Mapped[int] = mapped_column(Numeric)
-    total_liabilities: Mapped[int] = mapped_column(Numeric)
-    prevailing_equity: Mapped[int] = mapped_column(Numeric)
-    prevailing_cash: Mapped[int] = mapped_column(Numeric)
-    net_ppe: Mapped[int] = mapped_column(Numeric)
-    net_working_capital: Mapped[int] = mapped_column(Numeric)
-    owners_earnings: Mapped[int] = mapped_column(Numeric)
-    maintenance_capex: Mapped[int] = mapped_column(Numeric)
+
     estimated_reproduction_value: Mapped[int] = mapped_column(Numeric)
-    market_value: Mapped[int] = mapped_column(Numeric)
+    estimated_intangibles: Mapped[int] = mapped_column(Numeric)
+    average_gross_margins: Mapped[float] = mapped_column(Numeric)
+    return_on_equity: Mapped[float] = mapped_column(Numeric)
+    average_eps_growth: Mapped[int] = mapped_column(Numeric)
+    average_dividend_yield: Mapped[float] = mapped_column(Numeric)
+
 
 
 class QualitativeMetric(Base):

@@ -24,61 +24,50 @@ async def analyseAndStore(ticker : str, screener_flag : bool = False):
     
     #reformat
     key_metric = KeyMetric(
-        ticker_id = ticker,
-        valuation_date = dateToday,
-        epv = keyMetricsData["EPV"]["value"],
-        ev =  keyMetricsData["EV"]["value"],
-        roic =  keyMetricsData["ROIC"]["value"],
-        oroic =  keyMetricsData["OROIC"]["value"],
-        margin_of_safety =  keyMetricsData["Margin of Safety"]["value"],
-        notes = {key : metric["note"] for key,metric in keyMetricsData.items()}
+        ticker_id=ticker,
+        valuation_date=dateToday,
+        epv=keyMetricsData["EPV"],
+        ev=keyMetricsData["EV"],
+        roic=keyMetricsData["ROIC"],
+        oroic=keyMetricsData["OROIC"],
+        margin_of_safety=keyMetricsData["Margin of Safety"],
     )
 
     overall_metric = OverallMetric(
-        ticker_id = ticker,
-        valuation_date = dateToday,
-        current_market_cap = overallMetricsData["Current Market Cap"],
-        roic = overallMetricsData["ROIC"],
-        invested_capital = overallMetricsData["Invested Capital"],
-        estimated_intangibles = overallMetricsData["Estimated Intangibles"],
-        average_interest_expense = overallMetricsData["Average Interest Expense"],
-        average_ebit = overallMetricsData["Average EBIT"],
-        average_debt = overallMetricsData["Average Debt"],
-        prevailing_debt = overallMetricsData["Prevailing Debt"],
-        adjusted_assets = overallMetricsData["Adjusted Assets"],
-        total_liabilities = overallMetricsData["Total Liabilities"],
-        prevailing_equity = overallMetricsData["Prevailing Equity"],
-        prevailing_cash  = overallMetricsData["Prevailing Cash"],
-        net_ppe = overallMetricsData["Net PPE"],
-        net_working_capital = overallMetricsData["Net Working Capital"],
-        owners_earnings = overallMetricsData["Owners Earnings"],
-        maintenance_capex = overallMetricsData["Maintenance Capex"],
-        estimated_reproduction_value = overallMetricsData["Estimated Reproduction Value"],
-        market_value = overallMetricsData["Market Value"]
+        ticker_id=ticker,
+        valuation_date=dateToday,
+        estimated_reproduction_value=overallMetricsData["Reproduction Value"],
+        estimated_intangibles=overallMetricsData["Estimated Intangibles"],
+        average_gross_margins=overallMetricsData["Gross Margins"],
+        return_on_equity=overallMetricsData["Return on Equity"],
+        average_eps_growth=overallMetricsData["Average EPS Growth"],
+        average_dividend_yield=overallMetricsData["Average Dividend Yield"],
     )
 
     boolean_metric = BooleanMetric(
-        ticker_id = ticker,
-        valuation_date = dateToday,
-        sufficient_current_ratio  = booleanMetricsData["Sufficient Current Ratio"][0],
-        sufficient_current_ratio_value = booleanMetricsData["Sufficient Current Ratio"][1],
-        reasonable_price_to_earnings_ratio = booleanMetricsData["Reasonable Price to Earnings Ratio"][0],
-        reasonable_price_to_earnings_ratio_value = booleanMetricsData["Reasonable Price to Earnings Ratio"][1],
-        conservatively_financed = booleanMetricsData["Conservatively Financed"][0],
-        conservatively_financed_value = booleanMetricsData["Conservatively Financed"][1],
-        no_losses = booleanMetricsData["No Losses"][0],
-        no_losses_value = datetime.strptime(booleanMetricsData["No Losses"][1], "%Y-%m-%d") if booleanMetricsData["No Losses"][1] else None,
-        consistent_growth = booleanMetricsData["Consistent Growth"][0],
-        consistent_growth_value = booleanMetricsData["Consistent Growth"][1]                
+        ticker_id=ticker,
+        valuation_date=dateToday,
+        sufficient_current_ratio=booleanMetricsData["Sufficient Current Ratio"][0],
+        sufficient_current_ratio_value=booleanMetricsData["Sufficient Current Ratio"][1],
+        reasonable_price_to_earnings_ratio=booleanMetricsData["Reasonable Price to Earnings Ratio"][0],
+        reasonable_price_to_earnings_ratio_value=booleanMetricsData["Reasonable Price to Earnings Ratio"][1],
+        conservatively_financed=booleanMetricsData["Conservatively Financed"][0],
+        conservatively_financed_value=booleanMetricsData["Conservatively Financed"][1],
+        no_losses=booleanMetricsData["No Losses"][0],
+        no_losses_value=datetime.strptime(booleanMetricsData["No Losses"][1], "%Y-%m-%d") if booleanMetricsData["No Losses"][1] else None,
+        share_buy_backs=booleanMetricsData["Share Buybacks"][0],
+        share_buy_backs_value=booleanMetricsData["Share Buybacks"][1],
+        sufficient_earnings_yield=booleanMetricsData["Sufficient Earnings Yield"][0],
+        sufficient_earnings_yield_value=booleanMetricsData["Sufficient Earnings Yield"][1]
     )
 
     qualitative_metric = QualitativeMetric(
-        ticker_id = ticker,
-        valuation_date = dateToday, 
-        company_name = qualitativeMetricsData["Company Name"],
-        description = qualitativeMetricsData["Description"],
-        sector = qualitativeMetricsData["Sector"],
-        is_screener = screener_flag
+        ticker_id=ticker,
+        valuation_date=dateToday,
+        company_name=qualitativeMetricsData["Company Name"],
+        description=qualitativeMetricsData["Description"],
+        sector=qualitativeMetricsData["Sector"],
+        is_screener=screener_flag,
     )
 
     async with SessionLocal() as db:

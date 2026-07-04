@@ -1,10 +1,12 @@
 #IMPORTS
 import os
 import requests
-from enum import Enum, auto
 from dotenv import load_dotenv
 from dataclasses import dataclass
 from ..models.backtestingModels import Settings
+from fredapi import Fred
+
+load_dotenv() # load env variables
 
 # custom exception
 class FmpUrlException(Exception):
@@ -26,11 +28,16 @@ class Metric:
     def __repr__(self):
         return "<Metric : "  + self.name + " | " + str(self.value) + " | " + self.note + ">"  
 
+class FredClient():
+    FRED = Fred(api_key=os.getenv("FRED_APIKEY"))
+    @staticmethod
+    def getAaaYieldLatest() -> float:
+        return FredClient.FRED.get_series('AAA').iloc[-1] 
 
+  
 # Financial Modelling API
 class FMClient():
     #API KEY SET-UP
-    load_dotenv()
     FMP_APIKEY = os.getenv("FMP_APIKEY")
     FMP_BASE_URL = "https://financialmodelingprep.com/stable/"
     ERROR_CODES = { 403: "Invalid API key",
@@ -60,11 +67,13 @@ class FMClient():
 # Conversion to class
 class StockAnalysis:
     def __init__(self, symbol : str, client : FMClient, settings : Settings):
-        self.symbol = symbol
-        self.metrics = {}
+        self.symbol = symbol # ticker symbol
+
+        self.metrics = {} 
         self.booleanMetrics = {}
         self.keyMetrics = {}
         self.qualitativeMetrics = {}
+
         self.client = client
         self.taxRate = settings.taxRate
         self.costOfEquity = settings.costOfEquity 
@@ -74,40 +83,40 @@ class StockAnalysis:
         self.__priceToEarningsRatioSensitivity = settings.priceToEarningsRatioSensitivity
         self.__debtToAssetsRatio = settings.debtToAssetsRatio
 
+        # data 
+        self.balanceSheets = client.search("balance-sheet-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.incomeStatements = client.search("income-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.ownersEarningStatements = client.search("owner-earnings?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.financialStatementsGrowth = client.search("financial-growth?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.cashflowStatements = client.search("cash-flow-statement?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.dividendsData = client.search("dividends?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT * 4))
+        self.financialRatios = client.search("ratios?symbol=" + self.symbol)
+
+        self.fmpKeyMetrics = client.search("key-metrics?symbol=" + self.symbol)[0]
+        self.companyProfile = client.search("profile?symbol=" + self.symbol)[0]
+        self.enterpriseValues = client.search("enterprise-values?symbol=" + self.symbol)[0]
+
+
+    #Set up url
+    # Helper functions
+    def _calculateInvestedCapital(self) -> int:
+        return (self.balanceSheets[0]["totalEquity"] 
+                + self.balanceSheets[0]["totalDebt"]
+                - self.balanceSheets[0]["cashAndCashEquivalents"])
     
-
-
-    #Set up url 
-
-
-    # Evaluate Fundamentals
-
-    def analyseCompanyData(self):
-        COMPANY_PROFILE = self.client.search("/profile?symbol=" + self.symbol)[0]
-        self.metrics["Current Market Cap"] = COMPANY_PROFILE["marketCap"]
-        self.qualitativeMetrics["Company Name"] = COMPANY_PROFILE["companyName"]
-        self.qualitativeMetrics["Description"] = COMPANY_PROFILE["description"]
-        self.qualitativeMetrics["Sector"] = COMPANY_PROFILE["sector"]
-
+    def _calculateWACC(self) -> float:
+        # calcualte interest rate
+        interestRate : float = self._findAvg(self.incomeStatements, "interestExpense") / self._findAvg(self.balanceSheets, "totalDebt")
+        equity : float = self.balanceSheets[0]["totalEquity"]
+        debt : float = self.balanceSheets[0]["totalDebt"]
+        total : float = equity + debt 
     
-   
-    def analysKeyMetrics(self):
-        FMP_KEY_METRICS = self.client.search("/key-metrics?symbol=" + self.symbol)[0]
-        self.metrics["ROIC"] = FMP_KEY_METRICS["returnOnInvestedCapital"]
-        
+        WACC : float = (equity/total) * self.costOfEquity + (debt/total) * interestRate * (1 - self.taxRate)
+       
 
-
-    def analyseFinancialRatios(self):
-        FINANCIAL_RATIOS = self.client.search("/ratios?symbol=" + self.symbol)[0]
-
-        self.booleanMetrics["Sufficient Current Ratio"] = [FINANCIAL_RATIOS["currentRatio"] > self.__currentRatioSensitivity, FINANCIAL_RATIOS["currentRatio"]]
-        self.booleanMetrics["Reasonable Price to Earnings Ratio"] = [FINANCIAL_RATIOS["priceToEarningsRatio"] <= self.__priceToEarningsRatioSensitivity, 
-                                                FINANCIAL_RATIOS["priceToEarningsRatio"]]
-        self.booleanMetrics["Conservatively Financed"] = [FINANCIAL_RATIOS["debtToAssetsRatio"] < self.__debtToAssetsRatio, 
-                                                FINANCIAL_RATIOS["debtToAssetsRatio"]]
-        
-
-    def _findTotal(self, data : dict, varName : str):
+        return WACC
+    
+    def _findTotal(self, data : dict, varName : str): # helper function
         result = 0
 
         for i in range(len(data)): 
@@ -115,190 +124,129 @@ class StockAnalysis:
 
         return result
 
-    def _findAvg(self, data : dict, varName : str):
+    def _findAvg(self, data : dict, varName : str): # helper function
         return round(self._findTotal(data, varName)/len(data), 2)
-
-
-    def anlayseBalanceSheet(self):
-
-        def calculateAdjustedAssets():
-            return(BALANCE_SHEET[0]["totalAssets"] \
-                        - 0.2 * BALANCE_SHEET[0]["accountsReceivables"] \
-                        - BALANCE_SHEET[0]["goodwill"] \
-                        - (BALANCE_SHEET[0]["totalPayables"] 
-                            + BALANCE_SHEET[0]["accruedExpenses"] 
-                                    + BALANCE_SHEET[0]["deferredRevenue"]))
-        
-
-        BALANCE_SHEET = self.client.search("/balance-sheet-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
-
-
-        # Store data
-        self.metrics["Average Debt"] = self._findAvg(BALANCE_SHEET, "totalDebt")
-        self.metrics["Adjusted Assets"] = calculateAdjustedAssets()
-
-        self.metrics["Total Liabilities"] = BALANCE_SHEET[0]["totalLiabilities"] 
-        self.metrics["Prevailing Equity"] = BALANCE_SHEET[0]["totalEquity"]
-        self.metrics["Prevailing Debt"] = BALANCE_SHEET[0]["totalDebt"]
-        self.metrics["Prevailing Cash"] = BALANCE_SHEET[0]["cashAndCashEquivalents"]
-
-        self.metrics["Net PPE"] = BALANCE_SHEET[0]["propertyPlantEquipmentNet"]
-        self.metrics["Net Working Capital"] = BALANCE_SHEET[0]["totalCurrentAssets"] \
-                                                - BALANCE_SHEET[0]["totalCurrentLiabilities"]
-        
-        
-
-
+    
     def _deltaPercentage(self, a, b):
         return round(((b - a)/a) * 100, 2)
 
-    def analyseOwnersEarnings(self):
-        OWNERS_EARNINGS_STATEMENT =  self.client.search("owner-earnings?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
+  
 
-        # Store data
-        self.metrics["Owners Earnings"] = self._findAvg(OWNERS_EARNINGS_STATEMENT, "ownersEarnings")
-        self.metrics["Maintenance Capex"] = abs(self._findAvg(OWNERS_EARNINGS_STATEMENT, "maintenanceCapex"))
+    # Quality Check
+    def currentRatioCheck(self):
+        self.booleanMetrics["Sufficient Current Ratio"] = [self.financialRatios[0]["currentRatio"] > self.__currentRatioSensitivity, self.financialRatios[0]["currentRatio"]]
+
+    def peRatioCheck(self):
+        self.booleanMetrics["Reasonable Price to Earnings Ratio"] = [self.financialRatios[0]["priceToEarningsRatio"] <= self.__priceToEarningsRatioSensitivity, 
+                                                self.financialRatios[0]["priceToEarningsRatio"]]
+    def debtRatioCheck(self):
+        self.booleanMetrics["Conservatively Financed"] = [self.financialRatios[0]["debtToAssetsRatio"] < self.__debtToAssetsRatio, 
+                                                self.financialRatios[0]["debtToAssetsRatio"]]
         
+    def noLossesCheck(self):
+        for incomeStatement in self.incomeStatements:
+            if incomeStatement["netIncome"] < 0:
+                self.booleanMetrics["No Losses"] = [False, incomeStatement["date"]]
+                return
+        self.booleanMetrics["No Losses"] = [True, None] 
+                
+    def earningsYieldCheck(self):
+        aaaYield = FredClient.getAaaYieldLatest().item()
+        earningsYield = round((self._findAvg(self.incomeStatements, "eps") / self.enterpriseValues["stockPrice"]) * 100, 2)
+        self.booleanMetrics["Sufficient Earnings Yield"] = [earningsYield > 2 * aaaYield, f"Current AAA Yield = {aaaYield}%. Earnings Yield = {earningsYield}%"]
+
+    def stockRepurchaseCheck(self):
+        self.booleanMetrics["Share Buybacks"] = [self._findAvg(self.cashflowStatements, "commonStockRepurchased") < 0, None]
+
+    # Key Values 
+    def calculateROIC(self):
+        self.keyMetrics["ROIC"] = self.fmpKeyMetrics["returnOnInvestedCapital"]
 
 
-
-    def analyseIncomeStatement(self):
-        INCOME_STATEMENT =  self.client.search("income-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
-            
-        def analyseGrowthConsistency():
-            #Get Average Growth 
-            for i in range(len(INCOME_STATEMENT) - 1, 0, -1):
-                if(i > 0):
-                    if(self._deltaPercentage(INCOME_STATEMENT[i]["operatingIncome"], 
-                                            INCOME_STATEMENT[i-1]["operatingIncome"]) 
-                                            < 3):
-                        return False
-                    
-            return True
-        
-        def avgGrowth(): # Recheck this 
-            totalGrowth = 0
-            self.booleanMetrics["No Losses"] = [True, None] # update no losses metric
-            for i in range(len(INCOME_STATEMENT) - 1, 0, -1):
-                if INCOME_STATEMENT[i]["netIncome"] < 0:
-                    self.booleanMetrics["No Losses"] = [False, INCOME_STATEMENT[i]["date"]]
-                else:    
-                    lastChange = self._deltaPercentage(INCOME_STATEMENT[i]["operatingIncome"], 
-                                                    INCOME_STATEMENT[i-1]["operatingIncome"])
-                    totalGrowth += lastChange
-
-            return round(totalGrowth / len(INCOME_STATEMENT), 2)
-        
-        def calculateIntangiblesEstimate():
-            return (self._findAvg(INCOME_STATEMENT, "researchAndDevelopmentExpenses") * self.__RNDmultiplier
-                    + self._findAvg(INCOME_STATEMENT, "sellingGeneralAndAdministrativeExpenses") * self.__SGAmultiplier)
-
-        #update metrics
-        self.booleanMetrics["Consistent Growth"] = [analyseGrowthConsistency(), avgGrowth() / 100]
-        self.metrics["Estimated Intangibles"] = calculateIntangiblesEstimate()
-        self.metrics["Average Interest Expense"] = self._findAvg(INCOME_STATEMENT, "interestExpense")
-        self.metrics["Average EBIT"] = self._findAvg(INCOME_STATEMENT, "ebit")
-
-
-    def _calculateWACC(self) -> float:
-        # calcualte interest rate
-        interestRate : float = self.metrics["Average Interest Expense"] / self.metrics["Average Debt"]
-        equity : float = self.metrics["Prevailing Equity"]
-        debt : float = self.metrics["Prevailing Debt"]
-        total : float = equity + debt 
-    
-        WACC : float = (equity/total) * self.costOfEquity + (debt/total) * interestRate * (1 - self.taxRate)
-       
-
-        return WACC
-
-
-
-    def _calculateEPV(self) -> int:
-        WACC : float = self._calculateWACC() 
-        ownersEarnings : float = self.metrics["Owners Earnings"]
-        EPV : int = ownersEarnings / WACC
-        return EPV
-
-    def _calculateEV(self) -> int: # to fix formula to account for operational cash
-        cash : float = self.metrics["Prevailing Cash"] 
-        mktCap : float = self.metrics["Current Market Cap"]
-        debt : float = self.metrics["Prevailing Debt"]
-
-        EV : int = mktCap + debt - cash
-        
-        
-        return EV
-    
-    def _calculateInvestedCapital(self) -> int:
-        self.metrics["Invested Capital"] = self.metrics["Prevailing Equity"] + self.metrics["Prevailing Debt"] \
-                                            - self.metrics["Prevailing Cash"]
-        return self.metrics["Invested Capital"]
-
-
-    def _calculateROIC(self) -> float:
-        return self.metrics["ROIC"]
-
-    def _calculateOROIC(self) -> float: # Owners Return on invested capital 
-        ownersEarnings : int = self.metrics["Owners Earnings"]
+    def calculateOROIC(self):
+        ownersEarnings : int = self._findAvg(self.ownersEarningStatements, "ownersEarnings")
         investedCapital : int = self._calculateInvestedCapital()
         EconomicNOPAT : float  = ownersEarnings * (1 - self.taxRate)
-        OROIC : float = round(EconomicNOPAT / investedCapital, 2) 
+        self.keyMetrics["OROIC"] = round(EconomicNOPAT / investedCapital, 2) 
         
-        return OROIC
+
+    def calculateMarginOfSafety(self):
+        def calculateEPV(): 
+            WACC : float = self._calculateWACC() 
+            ownersEarnings : float = self._findAvg(self.ownersEarningStatements, "ownersEarnings")
+            self.keyMetrics["EPV"] = ownersEarnings / WACC
+            
+        def calculateEV():
+            cash : float = self.balanceSheets[0]["cashAndCashEquivalents"]
+            debt : float = self.balanceSheets[0]["totalDebt"]
+            mktCap : float = self.companyProfile["marketCap"]
+            self.keyMetrics["EV"] = mktCap + debt - cash
+        
+        calculateEPV()
+        calculateEV()
+        self.keyMetrics["Margin of Safety"] = self._deltaPercentage(self.keyMetrics["EV"], self.keyMetrics["EPV"]) / 100
+
+    # Qualitative 
+    def getBasicInformation(self):
+        self.qualitativeMetrics["Company Name"] = self.companyProfile["companyName"]
+        self.qualitativeMetrics["Description"] = self.companyProfile["description"]
+        self.qualitativeMetrics["Sector"] = self.companyProfile["sector"]
+
+    # Supplementary 
+    def calculateReproductionCost(self):
+        adjustedAssets = (self.balanceSheets[0]["totalAssets"] \
+                        - 0.2 * self.balanceSheets[0]["accountsReceivables"] \
+                        - self.balanceSheets[0]["goodwill"] \
+                        - (self.balanceSheets[0]["totalPayables"] 
+                            + self.balanceSheets[0]["accruedExpenses"] 
+                                    + self.balanceSheets[0]["deferredRevenue"]))
+        
+        intangibles = (self._findAvg(self.incomeStatements, "researchAndDevelopmentExpenses") * self.__RNDmultiplier
+                    + self._findAvg(self.incomeStatements, "sellingGeneralAndAdministrativeExpenses") * self.__SGAmultiplier)
+
+        self.metrics["Reproduction Value"] = adjustedAssets + intangibles
+        self.metrics["Estimated Intangibles"] = intangibles
     
+    def calculateAverageGrowth(self):
+        self.metrics["Average EPS Growth"] =  self._findAvg(self.financialStatementsGrowth, "epsgrowth")
+    
+    def getDividendYield(self):
+        self.metrics["Average Dividend Yield"] = round(self._findAvg(self.dividendsData, "yield") / 100, 2)
 
-    def _updateKeyMetrics(self):
-        self.keyMetrics["EPV"] = (lambda x: Metric("EPV", x))(self._calculateEPV())
-        self.keyMetrics["EV"] = (lambda x: Metric("EV", x))(self._calculateEV())
-        self.keyMetrics["ROIC"] = (lambda x: Metric("ROIC", x, "Operations are funded by operational liabilities") if x < 0 \
-                                                        else Metric("ROIC", x))(self._calculateROIC())
-        
-        self.keyMetrics["OROIC"] = (lambda x: Metric("OROIC", x, "Operations are funded by operational liabilities") if x < 0 \
-                                                        else Metric("OROIC", x))(self._calculateOROIC())
-        
-        
-       
-        
-    def _calculateReproductionValue(self):
-        return (self.metrics["Estimated Intangibles"] 
-                    + self.metrics["Adjusted Assets"])
+    def getROE(self):
+        self.metrics["Return on Equity"] = self.fmpKeyMetrics["returnOnEquity"]
 
-    def _calculateMarketValue(self):
-        return (self.metrics["Current Market Cap"] 
-                    + self.metrics["Total Liabilities"])
+    def getGrossMargins(self):
+        self.metrics["Gross Margins"] = self._findAvg(self.financialRatios, "grossProfitMargin")
 
-    def _calculateMarginOfSafety(self):
-        delta = self._deltaPercentage(self._calculateEV(), 
-                                        self._calculateEPV())
-        return delta 
-
-
-
+    # Evaluate Fundamentals 
     def analyse(self) -> dict:
         try :
-            self.analyseCompanyData()
-            self.analysKeyMetrics() 
-            self.analyseFinancialRatios()
-            self.analyseIncomeStatement()
-            self.anlayseBalanceSheet()
-            self.analyseOwnersEarnings()
+            # Run all the tests
 
-            # Calculate Reproduction Value and market Value
-            self.metrics["Estimated Reproduction Value"] = self._calculateReproductionValue() 
-            self.metrics["Market Value"] = self._calculateMarketValue()
+            # Quality Checks
+            self.currentRatioCheck()
+            self.peRatioCheck()
+            self.debtRatioCheck()
+            self.noLossesCheck()
+            self.earningsYieldCheck()
+            self.stockRepurchaseCheck()
 
-            #Calculate key metrics
-            self._updateKeyMetrics()
-        
-            # update margin of safety 
-            self.keyMetrics["Margin of Safety"] = Metric("Margin of Safety", self._calculateMarginOfSafety()/100)
+            # Key Value Calculations
+            self.calculateROIC()
+            self.calculateOROIC()
+            self.calculateMarginOfSafety()
 
-    
-            #Refactor metrics for router
-            self.keyMetrics = {entry : val.__dict__ for entry,val in self.keyMetrics.items()}
+            # Qualitative Information
+            self.getBasicInformation()
+            
+            # Supplementary Data
+            self.calculateReproductionCost()
+            self.getDividendYield()
+            self.calculateAverageGrowth()
+            self.getROE()
+            self.getGrossMargins()
 
-           
             return {
                 "keyMetrics" : self.keyMetrics,
                 "overallMetrics" : self.metrics,
@@ -312,12 +260,16 @@ class StockAnalysis:
 
 
 def analyser(ticker : str, settings : Settings):
-    client = FMClient()
-    return StockAnalysis(ticker, client, settings).analyse()
+    try:
+        client = FMClient()
+        return StockAnalysis(ticker, client, settings).analyse()
+    except Exception as e:
+        print("Missing data for: " + ticker)
+        print(e)
     
 
 
 #test
 
-# setting = Settings()
-# analyser("Z", setting)
+setting = Settings()
+analyser("AAPL", setting)
