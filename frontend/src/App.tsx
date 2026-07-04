@@ -65,7 +65,6 @@ function App() {
   useEffect(() => {
     (async () => {
       await handleNews();
-      console.log(ticker);
       handleAnalysis();
     })();
   }, [ticker]);

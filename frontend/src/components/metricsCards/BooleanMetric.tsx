@@ -4,6 +4,7 @@ import {
   formatCurrency,
   PERCENTAGE_METRICS,
   NUMERIC_METRICS,
+  STRING_METRICS,
 } from "../../utils/format";
 
 export default function BooleanMetric({ label, value }: any) {
@@ -11,7 +12,9 @@ export default function BooleanMetric({ label, value }: any) {
     ? formatPercentage(value[1])
     : NUMERIC_METRICS.includes(label)
       ? formatNumber(value[1])
-      : formatCurrency(value[1]);
+      : STRING_METRICS.includes(label)
+        ? value[1]
+        : formatCurrency(value[1]);
 
   return (
     <div className="card">
@@ -22,7 +25,10 @@ export default function BooleanMetric({ label, value }: any) {
       {value[0] ? (
         <p className="card-value">✓ Pass</p>
       ) : (
-        <p className="card-value">✗ Fail - {String(displayVal)}</p>
+        <div>
+          <p className="card-value">✗ Fail</p>
+          <p>{String(displayVal)}</p>
+        </div>
       )}
     </div>
   );

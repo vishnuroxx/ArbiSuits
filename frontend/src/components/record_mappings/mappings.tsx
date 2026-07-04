@@ -32,7 +32,7 @@ export const metricsDataMap: Record<string, MetricConfig> = {
   },
   margin_of_safety: {
     type: "default",
-    name: "Margin Of Safety",
+    name: "Margin of Safety",
   },
   /*Boolean Metrics*/
   sufficient_current_ratio: {
@@ -55,10 +55,15 @@ export const metricsDataMap: Record<string, MetricConfig> = {
     name: "No Losses",
     value_key: "no_losses_value",
   },
-  consistent_growth: {
+  sufficient_earnings_yield: {
     type: "boolean",
-    name: "Consistent Growth",
-    value_key: "consistent_growth_value",
+    name: "Sufficient Earnings Yield",
+    value_key: "sufficient_earnings_yield_value",
+  },
+  share_buy_backs: {
+    type: "boolean",
+    name: "Stock Repurchase",
+    value_key: "share_buy_backs_value",
   },
   /*Overall Metrics*/
   current_market_cap: {
@@ -128,6 +133,22 @@ export const metricsDataMap: Record<string, MetricConfig> = {
   market_value: {
     type: "default",
     name: "Market Value",
+  },
+  average_gross_margins: {
+    type: "default",
+    name: "Average Gross Margins",
+  },
+  return_on_equity: {
+    type: "default",
+    name: "Return on Equity",
+  },
+  average_eps_growth: {
+    type: "default",
+    name: "Average EPS Growth",
+  },
+  average_dividend_yield: {
+    type: "default",
+    name: "Average Dividend Yield",
   },
   /*Qualitative Metrics*/
   company_name: {

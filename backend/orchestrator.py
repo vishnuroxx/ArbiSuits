@@ -3,7 +3,7 @@ The orchestrator integrates the screener and backtester. screener.py returns the
 Usage: "python -m backend.orchestrator"
 '''
 from .backtester.orbitalBacktesting import analyser
-from .screener.screener import runScreener
+from .screener.experimental.screener import screen_stocks
 from .models.backtestingModels import Settings
 from .utils import analyseAndStore
 import asyncio
@@ -11,7 +11,7 @@ import asyncio
 
 async def orchestrator() -> None:
     print("Running Orchestrator...Please wait...")
-    tickers : list = await runScreener() 
+    tickers : list = await screen_stocks() 
     print("Screener Complete. Running Backtester...")
     for ticker in tickers: 
         await analyseAndStore(ticker, True)  # wait for each ticker to be stores. Potential to make it concurrent.

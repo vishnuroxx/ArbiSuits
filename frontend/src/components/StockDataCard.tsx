@@ -58,15 +58,7 @@ export default function StockDataCard({ data, news, onSelect }: any) {
                 ([key, value]: any) => {
                   const config = metricsDataMap[key];
                   if (config) {
-                    return (
-                      <KeyMetrics
-                        label={config.name}
-                        value={{
-                          value: value,
-                          note: data["keyMetrics"]?.["notes"]?.[config.name],
-                        }}
-                      />
-                    );
+                    return <KeyMetrics label={config.name} value={value} />;
                   }
                 },
               )}

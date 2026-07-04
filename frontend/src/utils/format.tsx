@@ -3,13 +3,19 @@ export const PERCENTAGE_METRICS = [
   "ROIC",
   "OROIC",
   "Consistent Growth",
+  "Average Dividend Yield",
+  "Average EPS Growth",
+  "Average Gross Margins",
+  "Return on Equity",
+  "Margin of Safety",
 ];
 export const NUMERIC_METRICS = [
   "Sufficient Current Ratio",
   "Reasonable Price to Earnings Ratio",
   "Conservatively Financed",
-  "No Losses",
 ];
+
+export const STRING_METRICS = ["No Losses", "Sufficient Earnings Yield"];
 
 export function formatCurrency(value: number) {
   return new Intl.NumberFormat("en-US", {
