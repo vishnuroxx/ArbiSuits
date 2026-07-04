@@ -6,7 +6,7 @@ import datetime
 
 class NewsClient:
     load_dotenv()
-    API_KEY = os.getenv("NEWS_APIKEY")
+    API_KEY = os.getenv("FH_NEWS_APIKEY")
     
     def __init__(self):
         if not NewsClient.API_KEY:
