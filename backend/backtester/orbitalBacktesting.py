@@ -114,8 +114,10 @@ class StockAnalysis:
                 - self.balanceSheets[0]["cashAndCashEquivalents"])
     
     def _calculateWACC(self) -> float:
-        # calcualte interest rate
-        interestRate : float = self._findAvg(self.incomeStatements, "interestExpense") / self._findAvg(self.balanceSheets, "totalDebt")
+        avgDebt : float = self._findAvg(self.balanceSheets, "totalDebt")
+        if avgDebt == 0:  # no debt financing => WACC is simply the cost of equity
+            return self.costOfEquity
+        interestRate : float = self._findAvg(self.incomeStatements, "interestExpense") / avgDebt
         equity : float = self.balanceSheets[0]["totalEquity"]
         debt : float = self.balanceSheets[0]["totalDebt"]
         total : float = equity + debt 
@@ -134,6 +136,8 @@ class StockAnalysis:
         return result
 
     def _findAvg(self, data : dict, varName : str): # helper function
+        if not data:  # e.g. a non-dividend payer has no dividend history -> its average is simply 0
+            return 0.0
         return round(self._findTotal(data, varName)/len(data), 2)
     
     def _deltaPercentage(self, a, b):
@@ -231,6 +235,8 @@ class StockAnalysis:
     # Evaluate Fundamentals 
     def analyse(self) -> dict:
         try :
+            if not (self.balanceSheets and self.incomeStatements and self.ownersEarningStatements):
+                raise ValueError(f"insufficient fundamentals to value {self.symbol}")
             # Run all the tests
 
             # Quality Checks

@@ -85,9 +85,9 @@ function App() {
     try {
       setSpinner(true);
       if (ticker) {
-        const result = await analyseTicker(ticker, settings);
-        setData(result);
-        if (result && screenerOpen) {
+        await analyseTicker(ticker, settings).then((value) => setData(value));
+
+        if (screenerOpen) {
           setScreener(false);
         }
       }
