@@ -53,12 +53,11 @@ export interface AuthUser {
 }
 
 export async function analyseTicker(ticker: string, settings: Settings) {
-  const { data } = await api.post<AnalyseResponse>("/analyseTicker", {
-    ticker,
-    settings,
-  });
-  console.log(data);
-  return data;
+  const { data } = await api.post<AnalyseResponse & { analysed: boolean }>(
+    "/analyseTicker",
+    { ticker, settings },
+  );
+  return data.analysed ? data : null;
 }
 
 export async function getCompanyNews(ticker: string, days: number) {

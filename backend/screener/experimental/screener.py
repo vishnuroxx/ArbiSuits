@@ -28,7 +28,10 @@ async def screen_stocks() -> list:
                         [marketCapQuery,exchangeQuery, roeQuery, peRatioQuery, grossPorfitQuery,dividendsQuery])
 
 
-    response = yf.screen(query, size=250, sortField="grossprofitmargin.lasttwelvemonths")
+    response = await asyncio.wait_for(
+        asyncio.to_thread(yf.screen, query, size=250, sortField="grossprofitmargin.lasttwelvemonths"),
+        timeout=30,
+    )
     return [data['symbol'] for data in response['quotes']]
     
 

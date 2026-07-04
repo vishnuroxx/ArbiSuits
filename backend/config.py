@@ -19,7 +19,12 @@ class Settings(BaseSettings):
     jwt_expire_days: int = 30
 
     @model_validator(mode="after")
-    def _enforce_prod_secret(self) -> "Settings":
+    def _finalize(self) -> "Settings":
+        # Render hands out postgres://|postgresql:// URLs; SQLAlchemy's async engine needs the asyncpg driver.
+        for prefix in ("postgresql://", "postgres://"):
+            if self.database_url.startswith(prefix):
+                self.database_url = "postgresql+asyncpg://" + self.database_url[len(prefix):]
+                break
         # Fail closed: refuse to boot in production with a weak JWT secret.
         if self.environment == "production" and len(self.jwt_secret) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters in production")

@@ -5,7 +5,6 @@ from datetime import date
 import pytest
 
 from backend.api import routes
-from backend.database.database import SessionLocal
 from backend.models.databaseModels import KeyMetric, QualitativeMetric
 
 pytestmark = pytest.mark.asyncio
@@ -172,23 +171,21 @@ async def test_analyse_returns_cached_metrics(client, db):
     resp = await client.post("/analyseTicker", json={"ticker": "MSFT", "settings": {}})
     assert resp.status_code == 200
     body = resp.json()
+    assert body["analysed"] is True
     assert float(body["keyMetrics"]["margin_of_safety"]) == 0.4
     assert body["qualitativeMetrics"]["company_name"] == "Microsoft"
 
 
-async def test_analyse_runs_pipeline_on_cache_miss(client, monkeypatch):
-    # No data for this ticker → the endpoint should call analyseAndStore. We swap
-    # in a stub that seeds a row instead of hitting the real FMP/network pipeline.
-    async def fake_analyse_and_store(ticker):
-        async with SessionLocal() as s:
-            s.add(KeyMetric(ticker_id=ticker, valuation_date=date(2026, 1, 1), epv=1, ev=1, roic=0.1, oroic=0.1, margin_of_safety=0.15))
-            await s.commit()
-
-    monkeypatch.setattr(routes, "analyseAndStore", fake_analyse_and_store)
-
+async def test_analyse_reports_not_analysed_when_missing(client):
+    # Analysis is cron-only; a missing ticker is a normal 200 result flagged analysed=False, not an error.
     resp = await client.post("/analyseTicker", json={"ticker": "TSLA", "settings": {}})
     assert resp.status_code == 200
-    assert float(resp.json()["keyMetrics"]["margin_of_safety"]) == 0.15
+    assert resp.json() == {"analysed": False}
+
+
+async def test_analyse_rejects_invalid_ticker(client):
+    resp = await client.post("/analyseTicker", json={"ticker": "AAPL&limit=9999", "settings": {}})
+    assert resp.status_code == 422
 
 
 # --- news ---
@@ -198,6 +195,15 @@ async def test_company_news_returns_articles(client, monkeypatch):
         routes.News, "getNews",
         lambda ticker, days: [{"headline": "Big quarter", "source": "Wire"}],
     )
-    resp = await client.post("/companyNews", json={"ticker": "AAPL", "days": 3})
+    resp = await client.post("/companyNews", json={"ticker": "AAPL", "days": 3}, headers=ORIGIN)
     assert resp.status_code == 200
     assert resp.json()[0]["headline"] == "Big quarter"
+
+
+async def test_company_news_rejects_foreign_origin(client):
+    resp = await client.post(
+        "/companyNews",
+        json={"ticker": "AAPL", "days": 3},
+        headers={"origin": "http://evil.example"},
+    )
+    assert resp.status_code == 403

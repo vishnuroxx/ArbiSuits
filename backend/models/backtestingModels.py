@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Settings(BaseModel):
@@ -11,5 +11,5 @@ class Settings(BaseModel):
         debtToAssetsRatio : float = 0.25
 
 class AnalyseRequest(BaseModel):
-        ticker : str
+        ticker : str = Field(pattern=r"^[A-Za-z.\-]{1,10}$")
         settings : Settings

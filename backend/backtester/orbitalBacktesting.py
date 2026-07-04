@@ -29,10 +29,17 @@ class Metric:
         return "<Metric : "  + self.name + " | " + str(self.value) + " | " + self.note + ">"  
 
 class FredClient():
-    FRED = Fred(api_key=os.getenv("FRED_APIKEY"))
+    _client = None
+
+    @classmethod
+    def _get_client(cls) -> Fred:
+        if cls._client is None:
+            cls._client = Fred(api_key=os.getenv("FRED_APIKEY"))
+        return cls._client
+
     @staticmethod
     def getAaaYieldLatest() -> float:
-        return FredClient.FRED.get_series('AAA').iloc[-1] 
+        return FredClient._get_client().get_series('AAA').iloc[-1]
 
   
 # Financial Modelling API
@@ -45,16 +52,18 @@ class FMClient():
                     500: "Internal Server Error",
                     400 : "Bad Url"}
     LIMIT = 5
-    
+    TIMEOUT = (5, 15)  # (connect, read) seconds
+
     def __init__(self):
         if not FMClient.FMP_APIKEY:
             raise RuntimeError("FMP_APIKEY is missing from .env")
-        
+
 
     def search(self, query : str) -> list:
-        response = requests.get(FMClient.FMP_BASE_URL 
+        response = requests.get(FMClient.FMP_BASE_URL
                             + query
-                            + "&apikey=" + FMClient.FMP_APIKEY )
+                            + "&apikey=" + FMClient.FMP_APIKEY,
+                            timeout=FMClient.TIMEOUT )
         
         if(response.status_code == 200):
             return response.json()
@@ -266,10 +275,9 @@ def analyser(ticker : str, settings : Settings):
     except Exception as e:
         print("Missing data for: " + ticker)
         print(e)
-    
 
 
 #test
 
-setting = Settings()
-analyser("AAPL", setting)
+# setting = Settings()
+# analyser("AAPL", setting)

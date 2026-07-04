@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import and_, select, text
@@ -11,7 +11,6 @@ from ..models.backtestingModels import AnalyseRequest
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..utils import analyseAndStore
 
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
@@ -34,20 +33,14 @@ async def analyse(request: Request, req: AnalyseRequest):
         booleanMetricsQuery = await db.execute(booleanMetricsStmt)
         qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt)
 
-    # one metric present => all are; absent => ticker not analysed yet (live analysis is offline-only)
+    # one metric present => all are. "Not in the dataset yet" is a normal, expected outcome (the cron
+    # populates twice daily), so we report it as data — analysed=False — rather than an HTTP error.
     keyMetrics = keyMetricsQuery.mappings().first()
     if keyMetrics is None:
-        await analyseAndStore(ticker)
-    
-    async with SessionLocal() as db:
-        keyMetricsQuery = await db.execute(keyMetricsStmt)
-        overallMetricsQuery = await db.execute(overallMetricsStmt)
-        booleanMetricsQuery = await db.execute(booleanMetricsStmt)
-        qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt)
-
-    keyMetrics = keyMetricsQuery.mappings().first()
+        return {"analysed": False}
 
     return {
+        "analysed": True,
         "keyMetrics": keyMetrics,
         "overallMetrics": overallMetricsQuery.mappings().first(),
         "booleanMetrics": booleanMetricsQuery.mappings().first(),
@@ -55,7 +48,7 @@ async def analyse(request: Request, req: AnalyseRequest):
     }
 
 
-@router.post("/companyNews")
+@router.post("/companyNews", dependencies=[Depends(verify_origin)])
 @limiter.limit("10/minute")
 def getNews(request: Request, req: NewsRequest):
     return News.getNews(req.ticker, req.days)
