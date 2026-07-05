@@ -14,6 +14,7 @@ finnhub-python==2.4.28
 slowapi==0.1.10
 bcrypt==4.2.0
 PyJWT==2.9.0
+zxcvbn==4.5.0
 email-validator==2.2.0
 pytest==7.4.4
 pytest-asyncio==0.21.2

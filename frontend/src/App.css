@@ -806,6 +806,42 @@ input[type="range"] {
   color: var(--danger);
 }
 
+.pw-meter {
+  margin-top: 8px;
+}
+
+.pw-bars {
+  display: flex;
+  gap: 4px;
+}
+
+.pw-bars span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.15s ease;
+}
+
+.pw-bars[data-score="1"] span.filled,
+.pw-bars[data-score="2"] span.filled {
+  background: var(--danger);
+}
+
+.pw-bars[data-score="3"] span.filled {
+  background: #e0b341;
+}
+
+.pw-bars[data-score="4"] span.filled {
+  background: var(--accent);
+}
+
+.pw-meter-text {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
 .login-submit {
   display: flex;
   align-items: center;

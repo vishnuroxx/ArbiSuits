@@ -16,7 +16,7 @@ from ..utils import analyseAndStore
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
 
-@router.post("/analyseTicker")
+@router.post("/analyseTicker", dependencies=[Depends(get_current_user)])
 @limiter.limit("30/minute")
 async def analyse(request: Request, req: AnalyseRequest):
     # req.settings is intentionally unused — reserved for future live analysis on cache miss.

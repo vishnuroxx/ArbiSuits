@@ -1,3 +1,4 @@
+import asyncio
 from .database.database import SessionLocal
 from datetime import date, datetime
 from .models.databaseModels import KeyMetric, OverallMetric, BooleanMetric, QualitativeMetric
@@ -11,7 +12,7 @@ from .models.backtestingModels import Settings
 async def analyseAndStore(ticker : str, screener_flag : bool = False):
     dateToday = date.today()
     settings = Settings() # Default Settings -> Future update: store and retrieve settings from database
-    result = analyser(ticker, settings) 
+    result = await asyncio.to_thread(analyser, ticker, settings)  # run the blocking FMP/FRED work off the event loop
     if result == None:
         print("Failed for " + ticker)
         return None

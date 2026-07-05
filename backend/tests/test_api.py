@@ -37,7 +37,7 @@ async def test_security_headers_present(client):
 async def test_register_returns_user_and_signs_in(client):
     resp = await client.post(
         "/auth/register",
-        json={"email": "alice@example.com", "password": "supersecret"},
+        json={"email": "alice@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     assert resp.status_code == 200
@@ -50,7 +50,7 @@ async def test_register_returns_user_and_signs_in(client):
 
 
 async def test_register_rejects_duplicate_email(client):
-    body = {"email": "bob@example.com", "password": "supersecret"}
+    body = {"email": "bob@example.com", "password": "correct-horse-battery-staple"}
     first = await client.post("/auth/register", json=body, headers=ORIGIN)
     assert first.status_code == 200
     second = await client.post("/auth/register", json=body, headers=ORIGIN)
@@ -58,7 +58,7 @@ async def test_register_rejects_duplicate_email(client):
 
 
 @pytest.mark.parametrize("payload", [
-    {"email": "not-an-email", "password": "supersecret"},  # malformed email
+    {"email": "not-an-email", "password": "correct-horse-battery-staple"},  # malformed email
     {"email": "short@example.com", "password": "tiny"},    # password under 8 chars
 ])
 async def test_register_rejects_invalid_input(client, payload):
@@ -66,16 +66,26 @@ async def test_register_rejects_invalid_input(client, payload):
     assert resp.status_code == 422
 
 
+async def test_register_rejects_weak_password(client):
+    resp = await client.post(
+        "/auth/register",
+        json={"email": "weak@example.com", "password": "password"},
+        headers=ORIGIN,
+    )
+    assert resp.status_code == 422
+    assert isinstance(resp.json()["detail"], str)  # a human-readable reason, not a field-error list
+
+
 async def test_email_is_normalized_to_lowercase(client):
     await client.post(
         "/auth/register",
-        json={"email": "Carol@Example.com", "password": "supersecret"},
+        json={"email": "Carol@Example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     # login with a different casing still resolves to the same account
     resp = await client.post(
         "/auth/login",
-        json={"email": "carol@example.com", "password": "supersecret"},
+        json={"email": "carol@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     assert resp.status_code == 200
@@ -84,12 +94,12 @@ async def test_email_is_normalized_to_lowercase(client):
 async def test_login_succeeds_with_correct_password(client):
     await client.post(
         "/auth/register",
-        json={"email": "dan@example.com", "password": "supersecret"},
+        json={"email": "dan@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     resp = await client.post(
         "/auth/login",
-        json={"email": "dan@example.com", "password": "supersecret"},
+        json={"email": "dan@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     assert resp.status_code == 200
@@ -99,7 +109,7 @@ async def test_login_succeeds_with_correct_password(client):
 async def test_login_rejects_wrong_password(client):
     await client.post(
         "/auth/register",
-        json={"email": "eve@example.com", "password": "supersecret"},
+        json={"email": "eve@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     resp = await client.post(
@@ -113,7 +123,7 @@ async def test_login_rejects_wrong_password(client):
 async def test_login_rejects_unknown_email(client):
     resp = await client.post(
         "/auth/login",
-        json={"email": "nobody@example.com", "password": "supersecret"},
+        json={"email": "nobody@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     assert resp.status_code == 401
@@ -122,7 +132,7 @@ async def test_login_rejects_unknown_email(client):
 async def test_logout_clears_session(client):
     await client.post(
         "/auth/register",
-        json={"email": "frank@example.com", "password": "supersecret"},
+        json={"email": "frank@example.com", "password": "correct-horse-battery-staple"},
         headers=ORIGIN,
     )
     assert (await client.get("/auth/me")).status_code == 200
@@ -163,20 +173,20 @@ async def test_screener_ranks_by_margin_and_excludes_non_screener(client, db):
 
 # --- analyse ---
 
-async def test_analyse_returns_cached_metrics(client, db):
+async def test_analyse_returns_cached_metrics(auth_client, db):
     d = date(2026, 1, 1)
     db.add(KeyMetric(ticker_id="MSFT", valuation_date=d, epv=200, ev=150, roic=0.3, oroic=0.3, margin_of_safety=0.4))
     db.add(QualitativeMetric(ticker_id="MSFT", valuation_date=d, company_name="Microsoft", description="...", sector="Tech", is_screener=True))
     await db.commit()
 
-    resp = await client.post("/analyseTicker", json={"ticker": "MSFT", "settings": {}})
+    resp = await auth_client.post("/analyseTicker", json={"ticker": "MSFT", "settings": {}})
     assert resp.status_code == 200
     body = resp.json()
     assert float(body["keyMetrics"]["margin_of_safety"]) == 0.4
     assert body["qualitativeMetrics"]["company_name"] == "Microsoft"
 
 
-async def test_analyse_runs_pipeline_on_cache_miss(client, monkeypatch):
+async def test_analyse_runs_pipeline_on_cache_miss(auth_client, monkeypatch):
     # No data for this ticker → the endpoint should call analyseAndStore. We swap
     # in a stub that seeds a row instead of hitting the real FMP/network pipeline.
     async def fake_analyse_and_store(ticker):
@@ -186,14 +196,19 @@ async def test_analyse_runs_pipeline_on_cache_miss(client, monkeypatch):
 
     monkeypatch.setattr(routes, "analyseAndStore", fake_analyse_and_store)
 
-    resp = await client.post("/analyseTicker", json={"ticker": "TSLA", "settings": {}})
+    resp = await auth_client.post("/analyseTicker", json={"ticker": "TSLA", "settings": {}})
     assert resp.status_code == 200
     assert float(resp.json()["keyMetrics"]["margin_of_safety"]) == 0.15
 
 
-async def test_analyse_rejects_invalid_ticker(client):
-    resp = await client.post("/analyseTicker", json={"ticker": "AAPL&limit=9999", "settings": {}})
+async def test_analyse_rejects_invalid_ticker(auth_client):
+    resp = await auth_client.post("/analyseTicker", json={"ticker": "AAPL&limit=9999", "settings": {}})
     assert resp.status_code == 422
+
+
+async def test_analyse_requires_authentication(client):
+    resp = await client.post("/analyseTicker", json={"ticker": "MSFT", "settings": {}})
+    assert resp.status_code == 401
 
 
 # --- news ---

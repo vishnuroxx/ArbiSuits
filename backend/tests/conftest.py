@@ -109,3 +109,14 @@ async def client(_clean):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as c:
         yield c
+
+
+@pytest_asyncio.fixture
+async def auth_client(client):
+    """A client already signed in, for endpoints behind get_current_user."""
+    await client.post(
+        "/auth/register",
+        json={"email": "tester@example.com", "password": "correct-horse-battery-staple"},
+        headers={"origin": ORIGIN},
+    )
+    yield client

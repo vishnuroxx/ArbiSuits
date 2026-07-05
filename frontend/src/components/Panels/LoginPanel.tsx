@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { login, register, type AuthUser } from "../../api";
+import { passwordStrength } from "../../passwordStrength";
 
 type Mode = "login" | "register";
 
@@ -18,6 +19,7 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
   const [loading, setLoading] = useState(false);
 
   const isLogin = mode === "login";
+  const strength = passwordStrength(password);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -106,13 +108,33 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
             </button>
           </div>
 
+          {!isLogin && password && (
+            <div className="pw-meter" aria-live="polite">
+              <div className="pw-bars" data-score={strength.score}>
+                {[1, 2, 3, 4].map((i) => (
+                  <span key={i} className={i <= strength.score ? "filled" : ""} />
+                ))}
+              </div>
+              {(strength.label || strength.hint) && (
+                <p className="pw-meter-text">
+                  {strength.label}
+                  {strength.hint ? ` — ${strength.hint}` : ""}
+                </p>
+              )}
+            </div>
+          )}
+
           {error && (
             <p className="login-error" role="alert">
               {error}
             </p>
           )}
 
-          <button type="submit" className="login-submit" disabled={loading}>
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={loading || (!isLogin && strength.score < 3)}
+          >
             {loading ? <span className="spinner" /> : isLogin ? "Log in" : "Sign up"}
           </button>
         </form>

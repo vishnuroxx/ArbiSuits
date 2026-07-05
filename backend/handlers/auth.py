@@ -6,6 +6,7 @@ import jwt
 from fastapi import HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from zxcvbn import zxcvbn
 
 from ..config import settings
 from ..database.database import SessionLocal
@@ -15,6 +16,18 @@ from ..models.databaseModels import User
 COOKIE_NAME = "access_token"
 ALGORITHM = "HS256"
 _MAX_AGE = settings.jwt_expire_days * 24 * 3600
+_MIN_PASSWORD_SCORE = 3  # zxcvbn 0-4; 3 = "safely unguessable"
+
+
+def _check_password_strength(password: str, *user_inputs: str) -> None:
+    result = zxcvbn(password, user_inputs=[u for u in user_inputs if u])
+    if result["score"] < _MIN_PASSWORD_SCORE:
+        feedback = result["feedback"]
+        reason = feedback.get("warning") or "This password is too weak."
+        suggestions = feedback.get("suggestions") or []
+        if suggestions:
+            reason = f"{reason} {suggestions[0]}".strip()
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, reason)
 
 
 def _hash_password(password: str) -> str:
@@ -66,6 +79,7 @@ def verify_origin(request: Request) -> None:
 
 
 async def register(req: RegisterRequest, response: Response) -> dict:
+    _check_password_strength(req.password, req.email, req.username or "")
     user = User(email=req.email, password_hash=_hash_password(req.password), username=req.username)
     async with SessionLocal() as db:
         db.add(user)
