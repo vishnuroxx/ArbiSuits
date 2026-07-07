@@ -3,6 +3,7 @@ import "./components/NavBar.tsx";
 import "./components/LandingBody.tsx";
 import NavBar from "./components/NavBar.tsx";
 import LandingBody from "./components/LandingBody.tsx";
+import axios from "axios";
 import { useEffect, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
@@ -63,10 +64,8 @@ function App() {
   }
 
   useEffect(() => {
-    (async () => {
-      await handleNews();
-      handleAnalysis();
-    })();
+    handleNews();
+    handleAnalysis();
   }, [ticker]);
 
   useEffect(() => {
@@ -92,7 +91,8 @@ function App() {
         }
       }
     } catch (error) {
-      console.log(error);
+      if (axios.isAxiosError(error) && error.response?.status === 401) setLoginOpen(true);
+      else console.log(error);
     } finally {
       setSpinner(false);
     }
