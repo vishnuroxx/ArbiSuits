@@ -100,7 +100,7 @@ function App() {
 
   /* News API Call */
   const [, setNewsSpinner] = useState(false);
-  const days = 3;
+  const days = 30;
 
   async function handleNews() {
     try {

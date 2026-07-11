@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-76 tests total: 40 backend, 36 frontend. All run in CI on every push/PR to `main`
+77 tests total: 41 backend, 36 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -98,6 +98,12 @@ so the network calls in `__init__` are skipped.)*
 | `test_production_rejects_short_jwt_secret` | prod + weak secret refuses boot | expect `ValidationError` |
 | `test_production_accepts_strong_jwt_secret` | prod + strong secret boots | build Settings, assert environment |
 
+### `test_news_unit.py` — unit (1) · preferred-ticker normalization
+
+| Test | What it checks | How |
+|------|----------------|-----|
+| `test_getnews_strips_preferred_suffix_to_common_symbol` | preferred ticker (`CMRE-PB`) queries common (`CMRE`) news | stub `NewsClient`, assert queried symbol |
+
 ---
 
 ## Frontend tests (`frontend/src/__tests__/`)
@@ -173,4 +179,5 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
   the API end-to-end; frontend tests mock the API.
 - Live FMP/FRED/Finnhub calls — always stubbed; a real `analyser()` valuation isn't run.
 - Orchestrator — import-smoke only, not run functionally.
-- News caching (TTL / cache key) — only the endpoint contract is tested.
+- News caching (TTL / cache key) — the endpoint contract and preferred-ticker
+  normalization are tested, but the 1-hour cache expiry logic is not.
