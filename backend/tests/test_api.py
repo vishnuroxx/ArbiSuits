@@ -166,8 +166,11 @@ async def test_analyse_returns_cached_metrics(auth_client, db):
 
 
 async def test_analyse_runs_pipeline_on_cache_miss(auth_client, monkeypatch):
-    """A ticker with no stored data triggers the analyse pipeline, then returns its result."""
-    async def fake_analyse_and_store(ticker):
+    """A ticker with no stored data triggers the analyse pipeline as a screener row."""
+    seen = {}
+
+    async def fake_analyse_and_store(ticker, screener_flag=False):
+        seen["flag"] = screener_flag
         async with SessionLocal() as s:
             s.add(KeyMetric(ticker_id=ticker, valuation_date=date(2026, 1, 1), epv=1, ev=1, roic=0.1, oroic=0.1, margin_of_safety=0.15))
             await s.commit()
@@ -177,6 +180,7 @@ async def test_analyse_runs_pipeline_on_cache_miss(auth_client, monkeypatch):
     resp = await auth_client.post("/analyseTicker", json={"ticker": "TSLA", "settings": {}})
     assert resp.status_code == 200
     assert float(resp.json()["keyMetrics"]["margin_of_safety"]) == 0.15
+    assert seen["flag"] is True
 
 
 async def test_analyse_rejects_invalid_ticker(auth_client):

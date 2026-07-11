@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-77 tests total: 41 backend, 36 frontend. All run in CI on every push/PR to `main`
+78 tests total: 41 backend, 37 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -147,7 +147,7 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | shows the server error message | renders the error on failure | mock reject, assert alert text |
 | closes on the close button | fires the close callback | click close, assert callback |
 
-### `Screener.test.tsx` — component (8) · screener table
+### `Screener.test.tsx` — component (9) · screener table
 
 | Test | What it checks | How |
 |------|----------------|-----|
@@ -157,7 +157,8 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | shows an empty state | "No matches" when nothing matches | type non-matching query |
 | clears the search | clear button restores all rows | type then click clear |
 | selects a ticker | "View Analysis" sets the ticker | click button, assert callback |
-| disables while loading | action buttons disabled when spinning | render `toSpin`, assert disabled |
+| others clickable while one analyses | non-analysing rows still selectable | render `toSpin`+`ticker`, click other row |
+| spinner only on analysing stock | in-flight row spins, others keep label | render `toSpin`+`ticker`, count labelled buttons |
 | fetches on mount when empty | loads data if none passed in | render null data, assert fetch called |
 
 ### `passwordStrength.test.ts` — unit (6) · registration score gate

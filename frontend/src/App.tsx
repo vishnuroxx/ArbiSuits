@@ -4,7 +4,7 @@ import "./components/LandingBody.tsx";
 import NavBar from "./components/NavBar.tsx";
 import LandingBody from "./components/LandingBody.tsx";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
@@ -63,7 +63,10 @@ function App() {
     goHome();
   }
 
+  const latestTicker = useRef("");
+
   useEffect(() => {
+    latestTicker.current = ticker;
     handleNews();
     handleAnalysis();
   }, [ticker]);
@@ -81,20 +84,21 @@ function App() {
   }
 
   async function handleAnalysis() {
+    if (!ticker) return;
+    const t = ticker;
     try {
       setSpinner(true);
-      if (ticker) {
-        await analyseTicker(ticker, settings).then((value) => setData(value));
+      const value = await analyseTicker(t, settings);
+      if (latestTicker.current && t !== latestTicker.current) return;
 
-        if (screenerOpen) {
-          setScreener(false);
-        }
-      }
+      setData(value);
+      setScreener(false);
+      setScreenerData(null);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) setLoginOpen(true);
       else console.log(error);
     } finally {
-      setSpinner(false);
+      if (!latestTicker.current || t === latestTicker.current) setSpinner(false);
     }
   }
 
@@ -103,13 +107,15 @@ function App() {
   const days = 30;
 
   async function handleNews() {
+    const t = ticker;
     try {
       setNewsSpinner(true);
-      setNews(await getCompanyNews(ticker, days));
+      const items = await getCompanyNews(t, days);
+      if (!latestTicker.current || t === latestTicker.current) setNews(items);
     } catch (error) {
       console.log(error);
     } finally {
-      setSpinner(false);
+      setNewsSpinner(false);
     }
   }
 
@@ -131,6 +137,7 @@ function App() {
           setScreenerData={setScreenerData}
           screenerData={screenerData}
           toSpin={toSpin}
+          ticker={ticker}
           setTicker={setTicker}
         />
       ) : data ? (

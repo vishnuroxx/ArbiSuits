@@ -37,7 +37,7 @@ async def analyse(request: Request, req: AnalyseRequest):
     # one metric present => all are; absent => ticker not analysed yet (live analysis is offline-only)
     keyMetrics = keyMetricsQuery.mappings().first()
     if keyMetrics is None:
-        await analyseAndStore(ticker)
+        await analyseAndStore(ticker, True)
 
     async with SessionLocal() as db:
         keyMetricsQuery = await db.execute(keyMetricsStmt)

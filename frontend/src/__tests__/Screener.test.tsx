@@ -19,6 +19,7 @@ function renderScreener(props = {}) {
     setScreenerData: vi.fn(),
     setScreener: vi.fn(),
     toSpin: false,
+    ticker: "",
     setTicker: vi.fn(),
   };
   const merged = { ...defaults, ...props };
@@ -72,13 +73,16 @@ describe("Screener", () => {
     expect(setTicker).toHaveBeenCalledWith("AAPL");
   });
 
-  it("disables View Analysis while a request is in flight", () => {
-    renderScreener({ toSpin: true });
-    const actions = screen
-      .getAllByRole("button")
-      .filter((b) => b.classList.contains("input-button"));
-    expect(actions.length).toBeGreaterThan(0);
-    actions.forEach((b) => expect(b).toBeDisabled());
+  it("shows the spinner only on the stock being analysed", () => {
+    renderScreener({ toSpin: true, ticker: "AAPL" });
+    expect(screen.getAllByRole("button", { name: "View Analysis" })).toHaveLength(1);
+  });
+
+  it("keeps other stocks clickable while one is analysing", async () => {
+    const { setTicker } = renderScreener({ toSpin: true, ticker: "AAPL" });
+    // AAPL's button is the spinner; the remaining labelled button is MSFT's
+    await userEvent.click(screen.getByRole("button", { name: "View Analysis" }));
+    expect(setTicker).toHaveBeenCalledWith("MSFT");
   });
 
   it("fetches data on mount when none was passed in", async () => {

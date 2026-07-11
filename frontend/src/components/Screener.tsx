@@ -7,6 +7,7 @@ export default function Screener({
   setScreenerData,
   screenerData,
   toSpin,
+  ticker,
   setTicker,
 }: any) {
   const [query, setQuery] = useState("");
@@ -78,9 +79,12 @@ export default function Screener({
                     onClick={() => setTicker(stock["ticker_id"])}
                     type="button"
                     className="input-button"
-                    disabled={toSpin}
                   >
-                    {toSpin ? <span className="spinner" /> : "View Analysis"}
+                    {toSpin && ticker === stock["ticker_id"] ? (
+                      <span className="spinner" />
+                    ) : (
+                      "View Analysis"
+                    )}
                   </button>
                 </td>
               </tr>
