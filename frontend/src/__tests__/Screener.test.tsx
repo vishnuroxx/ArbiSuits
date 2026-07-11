@@ -1,3 +1,4 @@
+// Tests for the Screener: rendering, search/filter, ticker selection, and the on-mount fetch.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

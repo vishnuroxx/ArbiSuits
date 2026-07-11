@@ -1,3 +1,4 @@
+// Unit tests for the number / currency / percentage formatting helpers.
 import { describe, expect, it } from "vitest";
 import { formatCurrency, formatNumber, formatPercentage } from "../utils/format";
 

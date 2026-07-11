@@ -1,0 +1,43 @@
+"""Unit tests for the backtester's pure helpers and its missing-data guards.
+
+These lock in the division-by-zero and insufficient-fundamentals fixes. Building a
+real StockAnalysis hits the FMP network in __init__, so we construct a bare instance
+with __new__ and set only the attributes each method actually reads.
+"""
+
+from backend.backtester.orbitalBacktesting import StockAnalysis
+
+
+def _bare(**attrs):
+    """A StockAnalysis with no network calls; populate only what a test touches."""
+    obj = StockAnalysis.__new__(StockAnalysis)
+    for key, value in attrs.items():
+        setattr(obj, key, value)
+    return obj
+
+
+def test_find_avg_of_empty_data_is_zero():
+    """_findAvg returns 0 for empty data instead of dividing by zero."""
+    assert _bare()._findAvg([], "ownersEarnings") == 0.0
+
+
+def test_find_avg_computes_rounded_mean():
+    """_findAvg averages the named field across rows and rounds to two decimals."""
+    assert _bare()._findAvg([{"x": 10}, {"x": 21}], "x") == 15.5
+
+
+def test_wacc_with_no_debt_is_cost_of_equity():
+    """A debt-free company's WACC collapses to the cost of equity (no div-by-zero)."""
+    obj = _bare(balanceSheets=[{"totalDebt": 0}], costOfEquity=0.1, taxRate=0.38)
+    assert obj._calculateWACC() == 0.1
+
+
+def test_delta_percentage_is_change_from_a_to_b():
+    """_deltaPercentage returns the percentage change between two values."""
+    assert _bare()._deltaPercentage(100, 150) == 50.0
+
+
+def test_analyse_returns_none_when_core_statements_missing():
+    """analyse() fails soft (returns None) rather than crashing on missing fundamentals."""
+    obj = _bare(symbol="GDV", balanceSheets=[], incomeStatements=[], ownersEarningStatements=[])
+    assert obj.analyse() is None

@@ -1,3 +1,4 @@
+// Tests for the LoginPanel: login/register flows, the password-strength gate, and UI toggles.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,10 +55,10 @@ describe("LoginPanel", () => {
     await userEvent.click(screen.getByText(/Need an account/));
     await userEvent.type(screen.getByLabelText("Email"), "a@b.com");
     await userEvent.type(screen.getByLabelText(/Username/), "ann");
-    await userEvent.type(screen.getByLabelText("Password"), "supersecret");
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-battery-staple");
     await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
 
-    expect(register).toHaveBeenCalledWith("a@b.com", "supersecret", "ann");
+    expect(register).toHaveBeenCalledWith("a@b.com", "correct-horse-battery-staple", "ann");
   });
 
   it("toggles password visibility", async () => {

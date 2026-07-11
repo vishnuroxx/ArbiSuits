@@ -1,3 +1,4 @@
+// Tests for the api client: each call hits the right endpoint with the right payload.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stub the axios instance so we can assert what the API layer sends, without a network call.
