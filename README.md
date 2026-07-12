@@ -104,6 +104,8 @@ The specific angle is legal and regulatory shocks. When a lawsuit, an investigat
 
 ### 4.1 Real-Time Ingestion Engine
 
+> **Note:** ArbiSuits currently has two screeners. The event-driven engine described in this section is built but not wired into the pipeline yet. The one that actually runs is the simpler fundamentals screener in `backend/screener/experimental/screener.py`: a Yahoo Finance equity query for NYSE-listed companies with market cap above $1B, ROE above 12%, P/E at most 30, gross margin above 30% and a dividend yield above 2%, ranked by gross margin. Its output is what the orchestrator values and stores. The two answer different questions (quality versus catalyst), so a later version may combine them.
+
 This data pipeline acts as the foundational extraction engine for ArbiSuits, continuously monitoring SEC 8-K filings and financial news APIs to identify temporary market distress events. The scraper filters live data against targeted keywords and returns cleaned LLM-ready Markdown. It outputs flagged stock tickers that are potentially mispriced by the market due to geopolitical and legal reasons.
 
 ![Ingestion Pipeline](./public/ingestionPipeline.drawio.png)
@@ -170,7 +172,7 @@ estimated_intangibles = average(R&D) * RND_multiplier + average(SG&A) * SGA_mult
 
 A positive Margin of Safety means the company's earning power (EPV) is worth more than what the market pays for the business (EV), and that gap is the cushion the investor is buying.
 
-On top of the valuation, the engine runs five Graham-style quality gates and reports both the verdict and the number behind it:
+On top of the valuation, the engine runs six Graham-style quality gates and reports both the verdict and the number behind it:
 
 | Check | Default rule | Why it matters |
 |---|---|---|
@@ -178,7 +180,8 @@ On top of the valuation, the engine runs five Graham-style quality gates and rep
 | Reasonable P/E | P/E ≤ 30 | not overpaying for earnings |
 | Conservatively financed | debt / assets < 0.25 | low leverage survives a downturn |
 | No losses | net income ≥ 0 across 5 years | earnings are stable |
-| Consistent growth | operating income growth ≥ 3% each year | the business is durable |
+| Share buybacks | net repurchases over 5 years | management returns capital to shareholders |
+| Sufficient earnings yield | earnings yield > 2× AAA bond yield (live from FRED) | Graham's hurdle — a stock must beat safe bonds by a wide margin |
 
 All seven of these knobs (the tax rate, the cost of equity, the two intangible multipliers and the three ratio thresholds) are exposed to the user as sliders, so a more or a less cautious investor can re-run the whole analysis on their own assumptions.
 
@@ -213,7 +216,7 @@ It also surfaces recent news on the company, so an investor can quickly gauge th
 
 #### Reading a result: Archer Aviation
 
-To see why the explainability matters, take Archer Aviation (ACHR) from the screen above. Its Earnings Power Value comes out around $22B against an Enterprise Value of roughly $3B, and that gap is what produces the enormous margin of safety floating it to the top of the scanner. On its own that number looks like a screaming buy. The quality checks tell the other half of the story: ROIC is about -30.8%, and both the "No Losses" and "Consistent Growth" gates fail. So the screen is doing its job by flagging a huge price-to-value gap, while the quality gates are warning that this is a pre-profit company whose earning power is far from proven. A user sees both at once and draws their own conclusion, which is the whole point. ArbiSuits surfaces the gap and the caveats together and leaves the judgement to the investor.
+To see why the explainability matters, take Archer Aviation (ACHR) from the screen above. Its Earnings Power Value comes out around $22B against an Enterprise Value of roughly $3B, and that gap is what produces the enormous margin of safety floating it to the top of the scanner. On its own that number looks like a screaming buy. The quality checks tell the other half of the story: ROIC is about -30.8%, and the "No Losses" gate fails. So the screen is doing its job by flagging a huge price-to-value gap, while the quality gates are warning that this is a pre-profit company whose earning power is far from proven. A user sees both at once and draws their own conclusion, which is the whole point. ArbiSuits surfaces the gap and the caveats together and leaves the judgement to the investor.
 
 ---
 
@@ -249,13 +252,30 @@ An automated alert system that pushes real-time notifications to users the momen
 |---|---|---|
 | Backend | Python, FastAPI, SQLAlchemy (async), Alembic, slowapi | Implemented |
 | Frontend | React, TypeScript, Vite, Axios (hand-rolled CSS, no UI framework) | Implemented |
-| Auth | bcrypt, JWT (PyJWT) | Implemented |
-| Data sources | Financial Modeling Prep (financials), Finnhub (news), SEC EDGAR (filings), Yahoo Finance / yfinance (prices) | Implemented |
+| Auth | bcrypt, JWT (PyJWT), zxcvbn password-strength gate | Implemented |
+| Data sources | Financial Modeling Prep (financials), Finnhub (news), FRED (AAA bond yield), SEC EDGAR (filings), Yahoo Finance / yfinance (prices + screener) | Implemented |
 | Databases | PostgreSQL | Implemented |
 | Infrastructure | Docker, Docker Compose | Implemented |
+| CI | GitHub Actions (backend and frontend jobs on every push and PR) | Implemented |
 | AI & LLM | LangChain, OpenAI API, vector database | Planned (M3) |
 | Caching / scale-out | Redis | Planned (currently an in-process TTL cache) |
-| Deployment / CI | Vercel (frontend), Render (backend), GitHub Actions | Planned |
+| Deployment | Vercel (frontend), Render (backend + Postgres + cron orchestrator) | Planned |
+
+### Getting started
+
+```bash
+# 1. Configure secrets (backend/.env — see backend/.env.example)
+#    Required: FMP_APIKEY, FH_NEWS_APIKEY, FRED_APIKEY, JWT_SECRET
+
+# 2. Bring up Postgres + backend (dev mode runs Alembic migrations automatically)
+docker compose -f backend/docker-compose.yml up --build
+
+# 3. Populate the database (screener → valuation → Postgres)
+python -m backend.orchestrator
+
+# 4. Frontend (frontend/.env: VITE_API_URL=http://localhost:8000)
+cd frontend && npm install && npm run dev
+```
 
 ---
 
@@ -330,8 +350,10 @@ The valuation output is normalised across four metric tables — all keyed by `t
 | `conservatively_financed_value` | numeric, nullable |
 | `no_losses` | boolean |
 | `no_losses_value` | date, nullable |
-| `consistent_growth` | boolean |
-| `consistent_growth_value` | numeric, nullable |
+| `share_buy_backs` | boolean |
+| `share_buy_backs_value` | numeric, nullable |
+| `sufficient_earnings_yield` | boolean |
+| `sufficient_earnings_yield_value` | text, nullable |
 
 #### `qualitative_metrics`
 
@@ -444,16 +466,19 @@ The seven valuation parameters currently live only in the browser. To make a use
 
 ## 7. Testing & Quality Assurance
 
-ArbiSuits has **57 automated tests** which includes 27 backend and 30 frontend tests, spanning unit, component and integration levels. The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation read path, the screener) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic.
+ArbiSuits has **78 automated tests** (41 backend, 37 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
 
 ### 7.1 Coverage
 
 | Layer | Where | What it covers |
 |---|---|---|
 | Unit (backend) | `backend/tests/test_auth_unit.py` | password hashing (round-trip, salting, 72-byte truncation), safe user serialization, JWT cookie issue/decode, the origin / CSRF check |
-| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, email normalization, screener ranking & exclusion, analyse cache-hit and cache-miss, the news endpoint |
-| Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts` | every API-client call (endpoint + payload + return), and the currency / percentage / number formatters |
-| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx` | screener search, filtering, empty state, selection, loading and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display |
+| Unit (backend) | `backend/tests/test_backtester_unit.py` | the valuation engine's pure maths and missing-data guards — no division-by-zero on empty statements, zero-debt WACC, fail-soft on insufficient fundamentals |
+| Unit (backend) | `backend/tests/test_config_unit.py` | deploy-critical Settings validation — Render-style database-URL rewriting, production refusing a weak JWT secret |
+| Unit (backend) | `backend/tests/test_news_unit.py` | preferred-share ticker normalization for news lookups (CMRE-PB → CMRE) |
+| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, password-strength rejection, email normalization, screener ranking & exclusion, analyse cache-hit / cache-miss / auth, the news endpoint and origin check |
+| Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts`, `passwordStrength.test.ts` | every API-client call (endpoint + payload + return), the currency / percentage / number formatters, and the password-strength meter that gates registration |
+| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx` | screener search, filtering, empty state, selection, per-row loading state and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display |
 
 ### 7.2 Tooling
 
@@ -463,15 +488,17 @@ ArbiSuits has **57 automated tests** which includes 27 backend and 30 frontend t
 ### 7.3 Running the Tests
 
 ```bash
-# Backend — 27 tests (creates/migrates arbisuits_test automatically)
+# Backend — 41 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
 python -m pytest backend/tests
 
 # Backend — unit tests only, no database required
-python -m pytest backend/tests/test_auth_unit.py
+python -m pytest backend/tests/test_auth_unit.py backend/tests/test_backtester_unit.py backend/tests/test_config_unit.py backend/tests/test_news_unit.py
 
-# Frontend — 30 tests
+# Frontend — 37 tests
 cd frontend && npm run test
 ```
+
+CI runs both suites automatically: the backend job spins up a Postgres service container, smoke-imports every worker module (orchestrator, backtester, screener) to catch import-time crashes, then runs pytest; the frontend job runs the TypeScript build and vitest.
 
 ---
 
@@ -540,11 +567,11 @@ We worked on GitHub with a pull-request flow rather than pushing straight to mai
 
 ### Testing and quality
 
-Quality rests on two layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7 — 57 tests spanning unit, component and integration levels, covering authentication, the valuation read path, and the screener, with all external APIs stubbed so the suite is fast and deterministic. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test, line-coverage reporting, and a CI job that runs lint, type-check and both suites on every pull request.
+Quality rests on three layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7: 78 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md). The third layer is continuous integration. A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.
 
 ### Security
 
-Authentication was treated as something to get right rather than bolt on. Passwords are hashed with bcrypt and a per-user salt. Sessions are JWTs kept in an httponly cookie, so JavaScript can't read the token even if a cross-site scripting bug slipped through, and the cookie is marked Secure and SameSite in production. Login compares against a dummy hash when the email doesn't exist, so an attacker can't tell registered emails apart by timing. On top of that the auth routes are rate-limited, the API checks the request origin against an allow-list, sets the usual security headers, and hides its OpenAPI docs in production. Secrets live in a git-ignored `.env`, with an `.env.example` documenting the keys.
+Authentication was treated as something to get right rather than bolt on. Passwords are hashed with bcrypt and a per-user salt, and new passwords must clear a zxcvbn strength check — weak choices are rejected server-side with a human-readable reason, mirrored by a live strength meter in the UI. Sessions are JWTs kept in an httponly cookie, so JavaScript can't read the token even if a cross-site scripting bug slipped through, and the cookie is marked Secure and SameSite in production. Login compares against a dummy hash when the email doesn't exist, so an attacker can't tell registered emails apart by timing. On top of that the auth routes are rate-limited, the API checks the request origin against an allow-list, sets the usual security headers, and hides its OpenAPI docs in production. Secrets live in a git-ignored `.env`, with an `.env.example` documenting the keys.
 
 ### DevOps and deployment
 
