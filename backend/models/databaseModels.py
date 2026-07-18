@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Text, Numeric, func, text, BOOLEAN, TEXT
+from sqlalchemy import Date, DateTime, ForeignKey, Text, Numeric, func, text, BOOLEAN, TEXT
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -19,6 +19,21 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     username: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+
+class UserSettings(Base):
+    __tablename__ = "user_settings"
+    user_id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+    tax_rate: Mapped[float] = mapped_column(Numeric(8, 4), nullable=False)
+    cost_of_equity: Mapped[float] = mapped_column(Numeric(8, 4), nullable=False)
+    rnd_multiplier: Mapped[int] = mapped_column(Numeric, nullable=False)
+    sga_multiplier: Mapped[int] = mapped_column(Numeric, nullable=False)
+    current_ratio_sensitivity: Mapped[float] = mapped_column(Numeric(8, 4), nullable=False)
+    pe_ratio_sensitivity: Mapped[int] = mapped_column(Numeric, nullable=False)
+    debt_to_assets_ratio: Mapped[float] = mapped_column(Numeric(8, 4), nullable=False)
+    
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
 

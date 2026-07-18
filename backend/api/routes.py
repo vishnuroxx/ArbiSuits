@@ -1,17 +1,20 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import and_, select, text
 
+from ..backtester.orbitalBacktesting import analyser
 from ..database.database import SessionLocal
 from ..handlers import auth
 from ..handlers.auth import get_current_user, verify_origin
 from ..models.authModels import LoginRequest, RegisterRequest
-from ..models.backtestingModels import AnalyseRequest
-from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric
+from ..models.backtestingModels import AnalyseRequest, Settings
+from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric, UserSettings
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..utils import analyseAndStore
+from ..utils import analyseAndStore, resultToResponse
 
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
@@ -19,8 +22,13 @@ router = APIRouter()
 @router.post("/analyseTicker", dependencies=[Depends(get_current_user)])
 @limiter.limit("30/minute")
 async def analyse(request: Request, req: AnalyseRequest):
-    # req.settings is intentionally unused — reserved for future live analysis on cache miss.
     ticker : str = req.ticker
+
+    if req.settings != Settings():
+        result = await asyncio.to_thread(analyser, ticker, req.settings)
+        if result is None:
+            return {"keyMetrics": None, "overallMetrics": None, "booleanMetrics": None, "qualitativeMetrics": None}
+        return resultToResponse(result)
 
     # SQL Statements for querying data from tables
     keyMetricsStmt = select(KeyMetric.epv, KeyMetric.ev, KeyMetric.roic, KeyMetric.oroic, KeyMetric.margin_of_safety).where(KeyMetric.ticker_id == ticker).order_by(KeyMetric.valuation_date.desc())
@@ -78,6 +86,40 @@ async def get_screener_data(request: Request):
 
 
     return [row._asdict() for row in query]
+
+
+@router.get("/settings")
+async def get_settings(user=Depends(get_current_user)):
+    async with SessionLocal() as db:
+        row = await db.get(UserSettings, user.id)
+    if row is None:
+        return Settings()
+    return Settings(
+        taxRate=row.tax_rate,
+        costOfEquity=row.cost_of_equity,
+        RNDmultiplier=row.rnd_multiplier,
+        SGAmultiplier=row.sga_multiplier,
+        currentRatioSensitivity=row.current_ratio_sensitivity,
+        priceToEarningsRatioSensitivity=row.pe_ratio_sensitivity,
+        debtToAssetsRatio=row.debt_to_assets_ratio,
+    )
+
+
+@router.put("/settings", dependencies=[Depends(verify_origin)])
+async def put_settings(req: Settings, user=Depends(get_current_user)):
+    async with SessionLocal() as db:
+        await db.merge(UserSettings(
+            user_id=user.id,
+            tax_rate=req.taxRate,
+            cost_of_equity=req.costOfEquity,
+            rnd_multiplier=req.RNDmultiplier,
+            sga_multiplier=req.SGAmultiplier,
+            current_ratio_sensitivity=req.currentRatioSensitivity,
+            pe_ratio_sensitivity=req.priceToEarningsRatioSensitivity,
+            debt_to_assets_ratio=req.debtToAssetsRatio,
+        ))
+        await db.commit()
+    return req
 
 
 @router.post("/auth/register", dependencies=[Depends(verify_origin)])
