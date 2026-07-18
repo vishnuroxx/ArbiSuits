@@ -183,7 +183,7 @@ On top of the valuation, the engine runs six Graham-style quality gates and repo
 | Share buybacks | net repurchases over 5 years | management returns capital to shareholders |
 | Sufficient earnings yield | earnings yield > 2× AAA bond yield (live from FRED) | Graham's hurdle — a stock must beat safe bonds by a wide margin |
 
-All seven of these knobs (the tax rate, the cost of equity, the two intangible multipliers and the three ratio thresholds) are exposed to the user as sliders, so a more or a less cautious investor can re-run the whole analysis on their own assumptions.
+All seven of these knobs (the tax rate, the cost of equity, the two intangible multipliers and the three ratio thresholds) are exposed to the user as sliders, so a more or a less cautious investor can re-run the whole analysis on their own assumptions. A custom-settings analysis is computed live and returned only to that user — it is never written to the database, so the screener and stored valuations always reflect the same default assumptions and stay comparable. Raw statements are cached in-process for an hour, so only the first analysis of a ticker pays the network cost and every settings tweak after that is pure maths. Logged-in users' slider positions persist across sessions (`user_settings` table), and a reset button restores the defaults.
 
 We deliberately chose EPV over a discounted-cash-flow model. A DCF lives or dies on its terminal-growth assumption, which is exactly the kind of guesswork that gets retail investors into trouble. EPV asks a simpler and harder-to-fudge question: if this company never grows again, what are its current earnings worth? That is the right bias for a tool that hunts bargains rather than one that sells a growth story. The trade-off is that genuine high-growth companies will always look expensive here, which we are fine with, since they are not what ArbiSuits is for.
 
@@ -263,19 +263,31 @@ An automated alert system that pushes real-time notifications to users the momen
 
 ### Getting started
 
+Prerequisites: Docker Desktop (running) and Node 20+. The backend and database run
+entirely in Docker, so no local Python setup is needed.
+
 ```bash
-# 1. Configure secrets (backend/.env — see backend/.env.example)
-#    Required: FMP_APIKEY, FH_NEWS_APIKEY, FRED_APIKEY, JWT_SECRET
+# 1. Secrets — copy the examples and fill in the keys.
+#    backend/.env  needs FMP_APIKEY, FH_NEWS_APIKEY, FRED_APIKEY, JWT_SECRET (>=32 chars)
+#    frontend/.env needs VITE_API_URL=http://localhost:8000
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 
-# 2. Bring up Postgres + backend (dev mode runs Alembic migrations automatically)
-docker compose -f backend/docker-compose.yml up --build
+# 2. Start Postgres + backend (dev mode auto-runs the Alembic migrations). API on :8000.
+docker compose -f backend/docker-compose.yml up --build -d
 
-# 3. Populate the database (screener → valuation → Postgres)
-python -m backend.orchestrator
+# 3. Populate the database — screener -> valuation -> Postgres.
+#    One-off and slow (a few minutes: it values a few hundred stocks). Run it in the
+#    backend container, which already has the keys and the right DB connection.
+docker compose -f backend/docker-compose.yml exec -w / backend python -m backend.orchestrator
 
-# 4. Frontend (frontend/.env: VITE_API_URL=http://localhost:8000)
+# 4. Frontend dev server on :5173.
 cd frontend && npm install && npm run dev
 ```
+
+Then open **http://localhost:5173/ArbiSuits** (the app is served under the `/ArbiSuits`
+base path). Register an account, or open the screener to browse the stocks the
+orchestrator just valued.
 
 ---
 
@@ -285,7 +297,7 @@ cd frontend && npm install && npm run dev
 
 ### Database Schema
 
-The valuation output is normalised across four metric tables — all keyed by `ticker_id` and `valuation_date` — plus a `users` table for authentication. The schema is managed with Alembic migrations.
+The valuation output is normalised across four metric tables — all keyed by `ticker_id` and `valuation_date` — plus a `users` table for authentication and a `user_settings` table for each user's saved valuation preferences. The schema is managed with Alembic migrations.
 
 #### `users`
 
@@ -297,6 +309,20 @@ The valuation output is normalised across four metric tables — all keyed by `t
 | `username` | text, nullable |
 | `created_at` | date, default now |
 | `updated_at` | timestamptz, auto-updates |
+
+#### `user_settings` — a user's saved valuation sliders (one row per user)
+
+| Column | Type / Notes |
+|---|---|
+| `user_id` | UUID, primary key, references `users(id)` on delete cascade |
+| `tax_rate` | numeric |
+| `cost_of_equity` | numeric |
+| `rnd_multiplier` | numeric |
+| `sga_multiplier` | numeric |
+| `current_ratio_sensitivity` | numeric |
+| `pe_ratio_sensitivity` | numeric |
+| `debt_to_assets_ratio` | numeric |
+| `updated_at` | timestamptz, default now |
 
 #### `key_metrics` — headline valuation results
 
@@ -445,28 +471,11 @@ Drives the Discord / Telegram bot. Each row is one rule a user has set on one st
 | `last_fired_at` | timestamptz, nullable, used to avoid spamming |
 | `created_at` | timestamptz, default now |
 
-#### `user_settings`
-
-The seven valuation parameters currently live only in the browser. To make a user's risk appetite stick across sessions and to drive their alerts, we will persist them here.
-
-| Column | Type / Notes |
-|---|---|
-| `user_id` | UUID, primary key, references `users(id)` on delete cascade |
-| `tax_rate` | numeric, default 0.38 |
-| `cost_of_equity` | numeric, default 0.10 |
-| `rnd_multiplier` | numeric, default 10 |
-| `sga_multiplier` | numeric, default 5 |
-| `current_ratio_threshold` | numeric, default 1.5 |
-| `pe_ratio_threshold` | numeric, default 30 |
-| `debt_to_assets_threshold` | numeric, default 0.25 |
-| `mos_alert_threshold` | numeric, nullable, the margin of safety that triggers an alert |
-| `updated_at` | timestamptz, auto-updates |
-
 ---
 
 ## 7. Testing & Quality Assurance
 
-ArbiSuits has **78 automated tests** (41 backend, 37 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
+ArbiSuits has **87 automated tests** (46 backend, 41 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
 
 ### 7.1 Coverage
 
@@ -476,9 +485,9 @@ ArbiSuits has **78 automated tests** (41 backend, 37 frontend) spanning unit, co
 | Unit (backend) | `backend/tests/test_backtester_unit.py` | the valuation engine's pure maths and missing-data guards — no division-by-zero on empty statements, zero-debt WACC, fail-soft on insufficient fundamentals |
 | Unit (backend) | `backend/tests/test_config_unit.py` | deploy-critical Settings validation — Render-style database-URL rewriting, production refusing a weak JWT secret |
 | Unit (backend) | `backend/tests/test_news_unit.py` | preferred-share ticker normalization for news lookups (CMRE-PB → CMRE) |
-| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, password-strength rejection, email normalization, screener ranking & exclusion, analyse cache-hit / cache-miss / auth, the news endpoint and origin check |
+| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, password-strength rejection, email normalization, screener ranking & exclusion, analyse cache-hit / cache-miss / auth, custom-settings live analysis (ephemeral, bounds-checked), the per-user settings endpoints, the news endpoint and origin check |
 | Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts`, `passwordStrength.test.ts` | every API-client call (endpoint + payload + return), the currency / percentage / number formatters, and the password-strength meter that gates registration |
-| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx` | screener search, filtering, empty state, selection, per-row loading state and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display |
+| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx`, `SettingsPanel.test.tsx` | screener search, filtering, empty state, selection, per-row loading state and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display; settings sliders and reset-to-defaults |
 
 ### 7.2 Tooling
 
@@ -488,13 +497,13 @@ ArbiSuits has **78 automated tests** (41 backend, 37 frontend) spanning unit, co
 ### 7.3 Running the Tests
 
 ```bash
-# Backend — 41 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
+# Backend — 46 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
 python -m pytest backend/tests
 
 # Backend — unit tests only, no database required
 python -m pytest backend/tests/test_auth_unit.py backend/tests/test_backtester_unit.py backend/tests/test_config_unit.py backend/tests/test_news_unit.py
 
-# Frontend — 37 tests
+# Frontend — 41 tests
 cd frontend && npm run test
 ```
 
@@ -567,7 +576,7 @@ We worked on GitHub with a pull-request flow rather than pushing straight to mai
 
 ### Testing and quality
 
-Quality rests on three layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7: 78 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md). The third layer is continuous integration. A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.
+Quality rests on three layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7: 87 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md). The third layer is continuous integration. A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.
 
 ### Security
 

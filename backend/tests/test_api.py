@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from sqlalchemy import select, text
 
 from backend.api import routes
 from backend.database.database import SessionLocal
@@ -183,6 +184,45 @@ async def test_analyse_runs_pipeline_on_cache_miss(auth_client, monkeypatch):
     assert seen["flag"] is True
 
 
+# What the real analyser() returns, keyed by display names (see resultToResponse).
+_ANALYSER_RESULT = {
+    "keyMetrics": {"EPV": 100.0, "EV": 80.0, "ROIC": 0.2, "OROIC": 0.18, "Margin of Safety": 0.2},
+    "overallMetrics": {"Reproduction Value": 50.0, "Estimated Intangibles": 10.0, "Gross Margins": 0.4,
+                       "Return on Equity": 0.15, "Average EPS Growth": 0.05, "Average Dividend Yield": 0.02},
+    "booleanMetrics": {"Sufficient Current Ratio": [True, 2.0], "Reasonable Price to Earnings Ratio": [True, 20.0],
+                       "Conservatively Financed": [True, 0.1], "No Losses": [True, None],
+                       "Share Buybacks": [True, -5.0], "Sufficient Earnings Yield": [True, "AAA info"]},
+    "qualitativeMetrics": {"Company Name": "Test Co", "Description": "...", "Sector": "Tech"},
+}
+
+
+async def test_analyse_custom_settings_is_ephemeral(auth_client, monkeypatch):
+    """Non-default settings run a live valuation, return it mapped, and never touch the database."""
+    monkeypatch.setattr(routes, "analyser", lambda ticker, settings: _ANALYSER_RESULT)
+
+    resp = await auth_client.post(
+        "/analyseTicker", json={"ticker": "AAPL", "settings": {"costOfEquity": 0.15}}
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["keyMetrics"]["margin_of_safety"] == 0.2
+    assert body["booleanMetrics"]["no_losses"] is True
+    assert body["qualitativeMetrics"]["company_name"] == "Test Co"
+
+    # ephemeral: the shared tables (and thus the screener) saw nothing
+    async with SessionLocal() as db:
+        rows = (await db.execute(select(KeyMetric))).scalars().all()
+    assert rows == []
+
+
+async def test_analyse_rejects_out_of_range_settings(auth_client):
+    """Settings outside the slider bounds are rejected with 422."""
+    resp = await auth_client.post(
+        "/analyseTicker", json={"ticker": "AAPL", "settings": {"costOfEquity": 0}}
+    )
+    assert resp.status_code == 422
+
+
 async def test_analyse_rejects_invalid_ticker(auth_client):
     """A ticker containing junk characters is rejected with 422."""
     resp = await auth_client.post("/analyseTicker", json={"ticker": "AAPL&limit=9999", "settings": {}})
@@ -193,6 +233,52 @@ async def test_analyse_requires_authentication(client):
     """/analyseTicker returns 401 when the caller is not logged in."""
     resp = await client.post("/analyseTicker", json={"ticker": "MSFT", "settings": {}})
     assert resp.status_code == 401
+
+
+async def test_settings_require_authentication(client):
+    """/settings returns 401 when no one is logged in."""
+    resp = await client.get("/settings")
+    assert resp.status_code == 401
+
+
+async def test_settings_default_until_saved_then_roundtrip(auth_client):
+    """/settings serves defaults before any save, then returns what was saved."""
+    defaults = (await auth_client.get("/settings")).json()
+    assert defaults["taxRate"] == 0.38
+
+    custom = dict(defaults, taxRate=0.2, costOfEquity=0.15)
+    put = await auth_client.put("/settings", json=custom, headers=ORIGIN)
+    assert put.status_code == 200
+
+    saved = (await auth_client.get("/settings")).json()
+    assert saved["taxRate"] == 0.2
+    assert saved["costOfEquity"] == 0.15
+
+
+async def test_settings_reject_out_of_range(auth_client):
+    """Saving settings outside the slider bounds is rejected with 422."""
+    resp = await auth_client.put("/settings", json={"taxRate": 5}, headers=ORIGIN)
+    assert resp.status_code == 422
+
+
+async def test_settings_stored_at_bounded_scale(auth_client):
+    """Saved floats are stored rounded to numeric scale, not the full binary64 expansion of 0.1."""
+    defaults = (await auth_client.get("/settings")).json()
+    await auth_client.put("/settings", json=dict(defaults, taxRate=0.1), headers=ORIGIN)
+
+    async with SessionLocal() as db:
+        raw = await db.scalar(text("SELECT tax_rate::text FROM user_settings"))
+    assert raw == "0.1000"
+
+
+async def test_cors_preflight_allows_put_settings(client):
+    """The browser CORS preflight for saving settings must permit PUT, or the save never leaves the browser."""
+    resp = await client.options(
+        "/settings",
+        headers={**ORIGIN, "access-control-request-method": "PUT"},
+    )
+    assert resp.status_code == 200
+    assert "PUT" in resp.headers["access-control-allow-methods"]
 
 
 async def test_company_news_returns_articles(client, monkeypatch):

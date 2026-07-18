@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-78 tests total: 41 backend, 37 frontend. All run in CI on every push/PR to `main`
+87 tests total: 46 backend, 41 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -36,7 +36,7 @@ cd frontend && npm test
 
 ## Backend tests (`backend/tests/`)
 
-### `test_api.py` — integration (21) · real test DB, app via in-process HTTP client
+### `test_api.py` — integration (26) · real test DB, app via in-process HTTP client
 
 | Test | What it checks | How |
 |------|----------------|-----|
@@ -57,7 +57,12 @@ cd frontend && npm test
 | `test_screener_ranks_by_margin_and_excludes_non_screener` | ranked by margin, non-screener hidden | seed rows, assert order |
 | `test_analyse_returns_cached_metrics` | stored ticker → cached metrics | seed rows, POST `/analyseTicker` (authed) |
 | `test_analyse_runs_pipeline_on_cache_miss` | missing ticker runs the pipeline | monkeypatch `analyseAndStore` with a stub |
+| `test_analyse_custom_settings_is_ephemeral` | custom settings → live result, nothing stored | monkeypatch `analyser`, assert tables stay empty |
+| `test_analyse_rejects_out_of_range_settings` | out-of-bounds settings → 422 | POST `costOfEquity: 0` |
 | `test_analyse_rejects_invalid_ticker` | junk ticker → 422 | POST a malformed ticker |
+| `test_settings_require_authentication` | `/settings` unauth → 401 | GET with no cookie |
+| `test_settings_default_until_saved_then_roundtrip` | defaults first, then saved values | GET → PUT → GET |
+| `test_settings_reject_out_of_range` | bad settings save → 422 | PUT `taxRate: 5` |
 | `test_analyse_requires_authentication` | unauth analyse → 401 | POST with no cookie |
 | `test_company_news_returns_articles` | news endpoint returns articles | monkeypatch `News.getNews` |
 | `test_company_news_rejects_foreign_origin` | off-list origin → 403 | POST with a foreign Origin header |
@@ -121,7 +126,7 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | adds thousands separators | `formatNumber(1_000_000)` → `1,000,000` | call + assert string |
 | keeps up to two decimals | `formatNumber(1234.5)` → `1,234.5` | call + assert string |
 
-### `api.test.ts` — unit (9) · api client sends the right requests
+### `api.test.ts` — unit (11) · api client sends the right requests
 
 | Test | What it checks | How |
 |------|----------------|-----|
@@ -134,6 +139,8 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | getScreenerData fetches rows | GETs `/getScreenerData` | mocked axios, assert result |
 | getMe reads current user | GETs `/auth/me` | mocked axios, assert result |
 | logout posts to logout | POSTs `/auth/logout` | mocked axios, assert call |
+| getSettings reads saved settings | GETs `/settings` | mocked axios, assert result |
+| saveSettings puts the settings | PUTs `/settings` with payload | mocked axios, assert payload |
 
 ### `LoginPanel.test.tsx` — component (7) · login/register UI
 
@@ -160,6 +167,13 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | others clickable while one analyses | non-analysing rows still selectable | render `toSpin`+`ticker`, click other row |
 | spinner only on analysing stock | in-flight row spins, others keep label | render `toSpin`+`ticker`, count labelled buttons |
 | fetches on mount when empty | loads data if none passed in | render null data, assert fetch called |
+
+### `SettingsPanel.test.tsx` — component (2) · valuation sliders panel
+
+| Test | What it checks | How |
+|------|----------------|-----|
+| renders a slider per setting | all 7 valuation sliders show | render, count sliders |
+| resets the settings to defaults | Reset button restores `DEFAULT_SETTINGS` | click reset, assert callback |
 
 ### `passwordStrength.test.ts` — unit (6) · registration score gate
 

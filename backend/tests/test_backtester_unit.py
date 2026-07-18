@@ -41,3 +41,16 @@ def test_analyse_returns_none_when_core_statements_missing():
     """analyse() fails soft (returns None) rather than crashing on missing fundamentals."""
     obj = _bare(symbol="GDV", balanceSheets=[], incomeStatements=[], ownersEarningStatements=[])
     assert obj.analyse() is None
+
+
+def test_pe_check_follows_the_pe_sensitivity_setting():
+    """The PE pass/fail is driven purely by the priceToEarningsRatioSensitivity setting."""
+    fixed = {"financialRatios": [{"priceToEarningsRatio": 381.12}], "booleanMetrics": {}}
+
+    strict = _bare(**fixed, _StockAnalysis__priceToEarningsRatioSensitivity=30)
+    strict.peRatioCheck()
+    assert strict.booleanMetrics["Reasonable Price to Earnings Ratio"][0] is False
+
+    lenient = _bare(**fixed, _StockAnalysis__priceToEarningsRatioSensitivity=400)
+    lenient.peRatioCheck()
+    assert lenient.booleanMetrics["Reasonable Price to Earnings Ratio"][0] is True
