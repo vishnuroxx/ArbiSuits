@@ -12,9 +12,12 @@ import LoginPanel from "./components/Panels/LoginPanel.tsx";
 
 import {
   analyseTicker,
+  DEFAULT_SETTINGS,
   getCompanyNews,
   getMe,
+  getSettings,
   logout,
+  saveSettings,
   type Settings,
 } from "./api";
 import Screener from "./components/Screener.tsx";
@@ -27,15 +30,7 @@ function App() {
 
   const [screenerOpen, setScreener] = useState(false);
 
-  const [settings, setSettings] = useState<Settings>({
-    taxRate: 0.38,
-    costOfEquity: 0.1,
-    RNDmultiplier: 10,
-    SGAmultiplier: 5,
-    currentRatioSensitivity: 1.5,
-    priceToEarningsRatioSensitivity: 30,
-    debtToAssetsRatio: 0.25,
-  });
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   const [ticker, setTicker] = useState("");
 
@@ -51,15 +46,35 @@ function App() {
 
   const [isLoginOpen, setLoginOpen] = useState(false);
 
+  const [saving, setSaving] = useState(false);
+
+  function handleAuthed(u: AuthUser) {
+    setUser(u);
+    getSettings().then(setSettings).catch(console.log);
+  }
+
   useEffect(() => {
     getMe()
-      .then(setUser)
+      .then(handleAuthed)
       .catch(() => setUser(null));
   }, []);
+
+  async function handleSaveSettings() {
+    try {
+      setSaving(true);
+      await saveSettings(settings);
+    } catch (e) {
+      if (axios.isAxiosError(e) && e.response?.status === 401) setLoginOpen(true);
+      else console.log(e);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleLogout() {
     await logout();
     setUser(null);
+    setSettings(DEFAULT_SETTINGS);
     goHome();
   }
 
@@ -163,17 +178,16 @@ function App() {
       )}
 
       {isLoginOpen && (
-        <LoginPanel setLoginOpen={setLoginOpen} onAuthed={setUser} />
+        <LoginPanel setLoginOpen={setLoginOpen} onAuthed={handleAuthed} />
       )}
 
       {isSettingsOpen && (
         <SettingsPanel
-          data={data}
           settings={settings}
           setSettings={setSettings}
           setSettingsOpen={setSettingsOpen}
-          handleAnalysis={handleAnalysis}
-          toSpin={toSpin}
+          handleSaveSettings={handleSaveSettings}
+          saving={saving}
         />
       )}
     </>

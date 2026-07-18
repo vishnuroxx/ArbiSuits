@@ -1,13 +1,13 @@
+import { DEFAULT_SETTINGS } from "../api";
 import { formatPercentage, formatNumber } from "../utils/format";
 import Slider from "../utils/Slider";
 
 export default function SettingsPanel({
-  data,
   settings,
   setSettings,
   setSettingsOpen,
-  handleAnalysis,
-  toSpin
+  handleSaveSettings,
+  saving
 }: any) {
   return (
     <div className="settings-panel">
@@ -87,12 +87,13 @@ export default function SettingsPanel({
           formatter={formatNumber}
         />
       </div>
-      <div className="analyse-again-button">
-        {data && (
-          <button onClick={() => handleAnalysis()} disabled={toSpin}>
-            {toSpin ? <span className="spinner" /> : "Analyse Again!"}
-          </button>
-        )}
+      <div className="settings-actions">
+        <button onClick={handleSaveSettings} disabled={saving}>
+          {saving ? <span className="spinner" /> : "Save"}
+        </button>
+        <button onClick={() => setSettings({ ...DEFAULT_SETTINGS })}>
+          Reset to defaults
+        </button>
       </div>
     </div>
   );

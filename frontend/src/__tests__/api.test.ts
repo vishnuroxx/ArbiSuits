@@ -2,17 +2,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stub the axios instance so we can assert what the API layer sends, without a network call.
-const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
-vi.mock("axios", () => ({ default: { create: () => ({ post, get }) } }));
+const { post, get, put } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.fn() }));
+vi.mock("axios", () => ({ default: { create: () => ({ post, get, put }) } }));
 
 import {
   analyseTicker,
   getCompanyNews,
   getMe,
   getScreenerData,
+  getSettings,
   login,
   logout,
   register,
+  saveSettings,
   type Settings,
 } from "../api";
 
@@ -29,6 +31,7 @@ const settings: Settings = {
 beforeEach(() => {
   post.mockReset();
   get.mockReset();
+  put.mockReset();
 });
 
 describe("api client", () => {
@@ -98,5 +101,18 @@ describe("api client", () => {
     post.mockResolvedValue({ data: undefined });
     await logout();
     expect(post).toHaveBeenCalledWith("/auth/logout");
+  });
+
+  it("getSettings reads the user's saved settings", async () => {
+    get.mockResolvedValue({ data: { ...settings, taxRate: 0.2 } });
+    const saved = await getSettings();
+    expect(get).toHaveBeenCalledWith("/settings");
+    expect(saved.taxRate).toBe(0.2);
+  });
+
+  it("saveSettings puts the settings to the backend", async () => {
+    put.mockResolvedValue({ data: settings });
+    await saveSettings(settings);
+    expect(put).toHaveBeenCalledWith("/settings", settings);
   });
 });

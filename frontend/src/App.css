@@ -346,12 +346,14 @@ button:disabled {
   background-color: var(--border);
 }
 
-.analyse-again-button {
-  padding-left: 50px;
+.settings-actions {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px;
 }
 
-.analyse-again-button > button {
-  width: 80%;
+.settings-actions > button {
+  flex: 1;
 }
 
 

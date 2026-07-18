@@ -15,6 +15,16 @@ export interface Settings {
   debtToAssetsRatio: number;
 }
 
+export const DEFAULT_SETTINGS: Settings = {
+  taxRate: 0.38,
+  costOfEquity: 0.1,
+  RNDmultiplier: 10,
+  SGAmultiplier: 5,
+  currentRatioSensitivity: 1.5,
+  priceToEarningsRatioSensitivity: 30,
+  debtToAssetsRatio: 0.25,
+};
+
 export interface KeyMetric {
   name: string;
   value: number;
@@ -69,6 +79,16 @@ export async function getCompanyNews(ticker: string, days: number) {
 
 export async function getScreenerData() {
   const { data } = await api.get<ScreenerRow[]>("/getScreenerData");
+  return data;
+}
+
+export async function getSettings() {
+  const { data } = await api.get<Settings>("/settings");
+  return data;
+}
+
+export async function saveSettings(settings: Settings) {
+  const { data } = await api.put<Settings>("/settings", settings);
   return data;
 }
 
