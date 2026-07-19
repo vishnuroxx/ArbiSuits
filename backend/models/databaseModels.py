@@ -20,6 +20,7 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+    tokens_valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UserSettings(Base):

@@ -34,6 +34,12 @@ def test_production_rejects_short_jwt_secret():
         _settings(environment="production", jwt_secret="short")
 
 
+def test_development_also_rejects_short_jwt_secret():
+    """The weak-secret guard fires in development too, not only production."""
+    with pytest.raises(ValidationError, match="JWT_SECRET"):
+        _settings(environment="development", jwt_secret="short")
+
+
 def test_production_accepts_strong_jwt_secret():
     """Production boots when the JWT secret is long enough."""
     assert _settings(environment="production", jwt_secret="y" * 32).environment == "production"

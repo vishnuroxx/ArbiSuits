@@ -48,7 +48,7 @@ def _serialize(user: User) -> dict:
 def _issue_cookie(response: Response, user_id: str) -> None:
     now = datetime.now(UTC)
     token = jwt.encode(
-        {"sub": user_id, "iat": now, "exp": now + timedelta(seconds=_MAX_AGE)},
+        {"sub": user_id, "iat": now.timestamp(), "exp": now + timedelta(seconds=_MAX_AGE)},
         settings.jwt_secret,
         algorithm=ALGORITHM,
     )
@@ -68,6 +68,9 @@ async def get_current_user(request: Request) -> User:
     async with SessionLocal() as db:
         user = await db.get(User, user_id)
     if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
+    # Reject tokens issued before the user's last logout (server-side revocation).
+    if user.tokens_valid_from is not None and payload.get("iat", 0) < user.tokens_valid_from.timestamp():
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
     return user
 
@@ -103,7 +106,19 @@ async def login(req: LoginRequest, response: Response) -> dict:
     return _serialize(user)
 
 
-def logout(response: Response) -> dict:
+async def logout(request: Request, response: Response) -> dict:
+    token = request.cookies.get(COOKIE_NAME)
+    if token:
+        try:
+            user_id = UUID(jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])["sub"])
+        except (jwt.PyJWTError, KeyError, ValueError, TypeError):
+            user_id = None
+        if user_id is not None:
+            async with SessionLocal() as db:
+                user = await db.get(User, user_id)
+                if user is not None:
+                    user.tokens_valid_from = datetime.now(UTC)
+                    await db.commit()
     prod = settings.environment == "production"
     response.delete_cookie(COOKIE_NAME, path="/", samesite="none" if prod else "lax", secure=prod)
     return {"ok": True}

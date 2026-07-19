@@ -135,8 +135,8 @@ async def login(request: Request, response: Response, req: LoginRequest):
 
 
 @router.post("/auth/logout", dependencies=[Depends(verify_origin)])
-async def logout(response: Response):
-    return auth.logout(response)
+async def logout(request: Request, response: Response):
+    return await auth.logout(request, response)
 
 
 @router.get("/auth/me")

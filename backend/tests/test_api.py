@@ -120,6 +120,27 @@ async def test_logout_clears_session(client):
     assert (await client.get("/auth/me")).status_code == 401
 
 
+async def test_logout_revokes_the_existing_token(client):
+    """A copy of the token captured before logout is rejected afterwards (server-side revocation)."""
+    await _register(client, "revoke@example.com")
+    stolen = client.cookies.get("access_token")
+    assert (await client.get("/auth/me")).status_code == 200
+
+    await client.post("/auth/logout", headers=ORIGIN)
+
+    # replay the pre-logout token directly, as a thief with a copy would
+    client.cookies.set("access_token", stolen, domain="testserver")
+    assert (await client.get("/auth/me")).status_code == 401
+
+
+async def test_login_after_logout_issues_a_working_session(client):
+    """Logging back in after a logout mints a fresh token that authenticates."""
+    await _register(client, "relog@example.com")
+    await client.post("/auth/logout", headers=ORIGIN)
+    assert (await _login(client, "relog@example.com")).status_code == 200
+    assert (await client.get("/auth/me")).status_code == 200
+
+
 async def test_me_requires_authentication(client):
     """/auth/me returns 401 when no one is logged in."""
     resp = await client.get("/auth/me")
