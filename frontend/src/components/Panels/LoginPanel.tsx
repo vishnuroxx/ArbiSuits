@@ -26,17 +26,19 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
     setError("");
     setLoading(true);
     try {
-      const user = isLogin
-        ? await login(email, password)
-        : await register(email, password, username);
+      const user =
+        mode === "login"
+          ? await login(email, password)
+          : await register(email, password, username);
       onAuthed(user);
       setLoginOpen(false);
     } catch (err: any) {
+      console.log(err);
       const detail = err?.response?.data?.detail;
       setError(
         typeof detail === "string"
           ? detail
-          : "Please enter a valid email and a password of at least 8 characters."
+          : "Please enter a valid email and a password of at least 8 characters.",
       );
     } finally {
       setLoading(false);
@@ -53,7 +55,9 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="login-header">
-          <h2 id="login-title">{isLogin ? "Welcome back" : "Create account"}</h2>
+          <h2 id="login-title">
+            {isLogin ? "Welcome back" : "Create account"}
+          </h2>
           <button
             className="login-close"
             aria-label="Close"
@@ -111,8 +115,11 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
           {!isLogin && password && (
             <div className="pw-meter" aria-live="polite">
               <div className="pw-bars" data-score={strength.score}>
-                {[1, 2, 3, 4].map((i) => (
-                  <span key={i} className={i <= strength.score ? "filled" : ""} />
+                {[1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className={i <= strength.score ? "filled" : ""}
+                  />
                 ))}
               </div>
               {(strength.label || strength.hint) && (
@@ -135,7 +142,13 @@ export default function LoginPanel({ setLoginOpen, onAuthed }: Props) {
             className="login-submit"
             disabled={loading || (!isLogin && strength.score < 3)}
           >
-            {loading ? <span className="spinner" /> : isLogin ? "Log in" : "Sign up"}
+            {loading ? (
+              <span className="spinner" />
+            ) : isLogin ? (
+              "Log in"
+            ) : (
+              "Sign up"
+            )}
           </button>
         </form>
 

@@ -12,8 +12,11 @@ export default defineConfig({
       '/handleNews' : 'http://localhost:8000',
       '/handleAnalysis' : 'http://localhost:8000',
       '/getScreenerData' : 'http://localhost:8000',
-      '/health' : 'http://localhost:8000'
-
+      '/health' : 'http://localhost:8000',
+      '/auth/login' : 'http://localhost:8000',
+      "/auth/register" : 'http://localhost:8000',
+      "/auth/logout" : 'http://localhost:8000', 
+      "/auth/me" : 'http://localhost:8000', 
     }
   }
 })
