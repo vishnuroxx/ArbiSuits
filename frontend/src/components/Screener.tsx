@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatPercentage } from "../utils/format";
 import { getScreenerData } from "../api";
+import rawTickers from "../public/failed_tickers.txt?raw";
 
 export default function Screener({
   setScreener,
@@ -11,12 +12,18 @@ export default function Screener({
   setTicker,
 }: any) {
   const [query, setQuery] = useState("");
-
+  const [failed_tickers, setFailedTickers] = useState<String[]>([]);
   useEffect(() => {
     if (!screenerData) {
       getScreenerData().then(setScreenerData).catch(console.error);
-      console.log(screenerData);
     }
+
+    setFailedTickers(
+      rawTickers
+        .split(/\r?\n/)
+        .map((ticker) => ticker.trim())
+        .filter((ticker) => ticker != ""),
+    );
   }, []);
 
   const filtered = useMemo(() => {
@@ -87,6 +94,14 @@ export default function Screener({
                     )}
                   </button>
                 </td>
+              </tr>
+            ))}
+            {failed_tickers.map((ticker) => (
+              <tr>
+                <td>{ticker}</td>
+                <td>Unavailable</td>
+                <td>Unavailable</td>
+                <td>Unavailable</td>
               </tr>
             ))}
             {screenerData && filtered.length === 0 && (
