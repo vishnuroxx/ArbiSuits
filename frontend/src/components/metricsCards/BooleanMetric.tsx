@@ -27,7 +27,7 @@ export default function BooleanMetric({ label, value }: any) {
       ) : (
         <div>
           <p className="card-value">✗ Fail</p>
-          <p>{String(displayVal)}</p>
+          <p className="card-value-information">{String(displayVal)}</p>
         </div>
       )}
     </div>

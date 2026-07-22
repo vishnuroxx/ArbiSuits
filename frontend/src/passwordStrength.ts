@@ -1,7 +1,7 @@
 const COMMON = new Set([
   "password", "password1", "12345678", "123456789", "1234567890", "qwerty",
   "qwerty123", "111111", "123123", "abc123", "iloveyou", "admin", "welcome",
-  "monkey", "letmein", "dragon", "football", "000000", "superman", "trustno1",
+  "monkey", "letmein", "dragon", "football", "000000", "superman", "trustno1", "vincentIsaDummy",
 ]);
 
 export interface Strength {
@@ -21,13 +21,13 @@ export function passwordStrength(pw: string): Strength {
     re.test(pw),
   ).length;
 
-  let score = 1;
+  let score = 0;
   if (pw.length >= 12) score++;
   if (pw.length >= 16) score++;
   if (classes >= 3) score++;
-  score = Math.min(score, 4);
+ 
 
-  const label = ["Weak", "Weak", "Fair", "Good", "Strong"][score];
+  const label = ["Weak", "Fair", "Good", "Strong"][score];
   const hint =
     score >= 3
       ? ""

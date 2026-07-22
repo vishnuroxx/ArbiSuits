@@ -8,6 +8,7 @@ export const PERCENTAGE_METRICS = [
   "Average Gross Margins",
   "Return on Equity",
   "Margin of Safety",
+  "Conservatively Financed",
 ];
 export const NUMERIC_METRICS = [
   "Sufficient Current Ratio",

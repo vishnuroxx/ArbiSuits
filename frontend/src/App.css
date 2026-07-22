@@ -320,6 +320,10 @@ button:disabled {
   font-weight: 600;
 }
 
+.card-value-information{
+  padding-right: 50px;
+}
+
 /* full description, no truncation */
 .stock-info-panel .card-value {
   line-height: 1.6;
