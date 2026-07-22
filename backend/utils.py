@@ -51,12 +51,16 @@ def resultToResponse(result : dict) -> dict:
         },
     }
 
-
+from pathlib import Path
 async def analyseAndStore(ticker : str, screener_flag : bool = False):
     dateToday = date.today()
     settings = Settings()
+
     result = await asyncio.to_thread(analyser, ticker, settings)  # run the blocking FMP/FRED work off the event loop
     if result is None:
+        PARENT_DIRECTORY = Path(__file__).parent.parent
+        with open(PARENT_DIRECTORY / "frontend" / "src" / "public" / "failed_tickers.txt", 'a') as file:
+            file.write(f"{ticker}\n")
         print("Failed for " + ticker)
         return None
 

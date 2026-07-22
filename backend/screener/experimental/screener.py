@@ -2,6 +2,7 @@
 import yfinance as yf
 from yfinance import EquityQuery 
 import asyncio
+import time
 
 
 
@@ -15,23 +16,26 @@ major_exchanges = [ # risk of rate limiting
     "STO", "SES", "SET", "IST", "TAI", "NYQ", "VSE", "JNB"
 ]
 
-diluted_exchanges = ["NYQ"] # Only US STOCKs for now
+diluted_exchanges = ["NYQ","LSE", 'HKG', "JPX", "SHH", "NSI"]
 
 async def screen_stocks() -> list:
-    marketCapQuery = EquityQuery('gt', ["lastclosemarketcap.lasttwelvemonths", 1e9]) # 1 biLLION
-    exchangeQuery = EquityQuery('is-in', ['exchange', *diluted_exchanges]) 
+    result  = []
+    marketCapQuery = EquityQuery('gt', ["lastclosemarketcap.lasttwelvemonths", 1e9]) # 1 biLLION 
     roeQuery = EquityQuery('gt', ['returnonequity.lasttwelvemonths', 0.12])
     peRatioQuery = EquityQuery('lte',['peratio.lasttwelvemonths', 30])
     grossPorfitQuery = EquityQuery('gt', ["grossprofitmargin.lasttwelvemonths", 0.30])
     dividendsQuery = EquityQuery('gt', ["forward_dividend_yield", 0.02])
-    query = EquityQuery('and',
-                        [marketCapQuery,exchangeQuery, roeQuery, peRatioQuery, grossPorfitQuery,dividendsQuery])
 
+    for exchange in diluted_exchanges:    
+        exchangeQuery = EquityQuery('is-in', ['exchange', exchange])
+        query = EquityQuery('and',
+                            [marketCapQuery,exchangeQuery, roeQuery, peRatioQuery, grossPorfitQuery,dividendsQuery])
+        response = await asyncio.wait_for(
+            asyncio.to_thread(yf.screen, query, size=250, sortField="grossprofitmargin.lasttwelvemonths"),
+            timeout=30,
+        )
+        result += [data['symbol'] for data in response['quotes']]
+        time.sleep(1)
 
-    response = await asyncio.wait_for(
-        asyncio.to_thread(yf.screen, query, size=250, sortField="grossprofitmargin.lasttwelvemonths"),
-        timeout=30,
-    )
-    return [data['symbol'] for data in response['quotes']]
-    
+    return result
 
