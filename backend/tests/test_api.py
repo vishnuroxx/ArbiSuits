@@ -256,6 +256,38 @@ async def test_analyse_requires_authentication(client):
     assert resp.status_code == 401
 
 
+async def test_validate_ticker_confirms_known_symbol(auth_client, monkeypatch):
+    """/validateTicker reports true for a symbol FMP recognises, false otherwise."""
+    class FakeClient:
+        def search(self, query):
+            return [{"symbol": "AAPL"}]
+
+    monkeypatch.setattr(routes, "FMClient", FakeClient)
+    routes._ticker_cache.clear()
+
+    assert (await auth_client.get("/validateTicker/AAPL")).json() == {"valid": True}
+    assert (await auth_client.get("/validateTicker/ZZZZQ")).json() == {"valid": False}
+
+
+async def test_validate_ticker_fails_open_on_provider_error(auth_client, monkeypatch):
+    """A provider outage reports valid=true so it never blocks an analysis."""
+    class BrokenClient:
+        def search(self, query):
+            raise RuntimeError("FMP down")
+
+    monkeypatch.setattr(routes, "FMClient", BrokenClient)
+    routes._ticker_cache.clear()
+
+    assert (await auth_client.get("/validateTicker/AAPL")).json() == {"valid": True}
+
+
+async def test_validate_ticker_rejects_junk_and_requires_auth(client):
+    """Malformed tickers 422 via the path pattern; unauthenticated calls 401."""
+    assert (await client.get("/validateTicker/AAPL")).status_code == 401
+    await _register(client, "vt@example.com")
+    assert (await client.get("/validateTicker/AAPL%26x%3D1")).status_code == 422
+
+
 async def test_settings_require_authentication(client):
     """/settings returns 401 when no one is logged in."""
     resp = await client.get("/settings")

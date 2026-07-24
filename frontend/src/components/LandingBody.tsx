@@ -22,6 +22,7 @@ export default function LandingBody({ setTicker, toSpin }: any) {
           value={value}
           onChange={(e) => setValue(e.target.value.toUpperCase())}
           onKeyDown={(e) => e.key === "Enter" && setTicker(value)}
+          disabled={toSpin}
         ></input>
         <button
           onClick={() => setTicker(value)}

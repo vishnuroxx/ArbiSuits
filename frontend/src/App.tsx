@@ -18,9 +18,11 @@ import {
   getSettings,
   logout,
   saveSettings,
+  validateTicker,
   type Settings,
 } from "./api";
 import Screener from "./components/Screener.tsx";
+import Toast, { toast } from "./components/Toast.tsx";
 import type { AnalyseResponse, AuthUser, NewsItem } from "./api";
 
 function App() {
@@ -47,8 +49,6 @@ function App() {
   const [isLoginOpen, setLoginOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
-
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   function handleAuthed(u: AuthUser) {
     setUser(u);
@@ -98,7 +98,6 @@ function App() {
     setTicker("");
     setIsNewsOpen(false);
     setSettingsOpen(false);
-    setAnalysisError(null);
   }
 
   async function handleAnalysis() {
@@ -106,7 +105,13 @@ function App() {
     const t = ticker;
     try {
       setSpinner(true);
-      setAnalysisError(null);
+
+      const valid = /^[A-Z.\-]{1,10}$/.test(t) && (await validateTicker(t).catch(() => true));
+      if (!valid) {
+        if (t === latestTicker.current) toast(`"${t}" is not a recognised ticker`);
+        return;
+      }
+
       const value = await analyseTicker(t, settings);
       if (latestTicker.current && t !== latestTicker.current) return;
 
@@ -116,7 +121,7 @@ function App() {
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) setLoginOpen(true);
       else if (axios.isAxiosError(error) && error.response?.data?.detail)
-        setAnalysisError(error.response.data.detail);
+        toast(error.response.data.detail);
       else console.log(error);
     } finally {
       if (!latestTicker.current || t === latestTicker.current) setSpinner(false);
@@ -155,7 +160,7 @@ function App() {
         onLoginClick={() => setLoginOpen(true)}
         onLogout={handleLogout}
       />
-      {analysisError && <div className="api-error">{analysisError}</div>}
+      <Toast />
       {screenerOpen ? (
         <Screener
           setScreener={setScreener}

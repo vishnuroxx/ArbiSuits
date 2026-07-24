@@ -1,11 +1,11 @@
 import asyncio
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Path, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import and_, select, text
 
-from ..backtester.orbitalBacktesting import analyser
+from ..backtester.orbitalBacktesting import FMClient, analyser
 from ..database.database import SessionLocal
 from ..handlers import auth
 from ..handlers.auth import get_current_user, verify_origin
@@ -61,6 +61,22 @@ async def analyse(request: Request, req: AnalyseRequest):
         "booleanMetrics": booleanMetricsQuery.mappings().first(),
         "qualitativeMetrics": qualitativeMetricsQuery.mappings().first(),
     }
+
+
+_ticker_cache: dict[str, bool] = {}
+
+@router.get("/validateTicker/{ticker}", dependencies=[Depends(get_current_user)])
+@limiter.limit("30/minute")
+async def validate_ticker(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
+    """Cheap existence check so the frontend can reject fake tickers before a full analysis."""
+    t = ticker.upper()
+    if t not in _ticker_cache:
+        try:
+            matches = await asyncio.to_thread(FMClient().search, f"search-symbol?query={t}")
+            _ticker_cache[t] = any(m.get("symbol") == t for m in matches)
+        except Exception:
+            return {"valid": True}
+    return {"valid": _ticker_cache[t]}
 
 
 @router.post("/companyNews", dependencies=[Depends(verify_origin)])

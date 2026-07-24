@@ -43,4 +43,9 @@ describe("NavBar search", () => {
     await userEvent.type(screen.getByPlaceholderText("Analyse ticker..."), "TSLA{Enter}");
     expect(setTicker).not.toHaveBeenCalled();
   });
+
+  it("locks the input while an analysis is in flight", () => {
+    renderNavBar({ showSearch: true, toSpin: true });
+    expect(screen.getByPlaceholderText("Analyse ticker...")).toBeDisabled();
+  });
 });

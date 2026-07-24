@@ -71,6 +71,11 @@ export async function analyseTicker(ticker: string, settings: Settings) {
   return data;
 }
 
+export async function validateTicker(ticker: string) {
+  const { data } = await api.get<{ valid: boolean }>(`/validateTicker/${ticker}`);
+  return data.valid;
+}
+
 export async function getCompanyNews(ticker: string, days: number) {
   if (!ticker) return null;
   const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days });

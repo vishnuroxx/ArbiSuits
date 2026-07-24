@@ -15,6 +15,7 @@ import {
   logout,
   register,
   saveSettings,
+  validateTicker,
   type Settings,
 } from "../api";
 
@@ -50,6 +51,12 @@ describe("api client", () => {
       password: "pw",
       username: "ann",
     });
+  });
+
+  it("validateTicker asks the backend and returns the verdict", async () => {
+    get.mockResolvedValue({ data: { valid: false } });
+    expect(await validateTicker("ZZZZQ")).toBe(false);
+    expect(get).toHaveBeenCalledWith("/validateTicker/ZZZZQ");
   });
 
   it("register defaults a missing username to null", async () => {
