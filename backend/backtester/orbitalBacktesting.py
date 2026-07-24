@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 from dataclasses import dataclass
 from ..models.backtestingModels import Settings
 from fredapi import Fred
+from currency_converter import CurrencyConverter
+from google import genai
 
 load_dotenv() # load env variables
 
@@ -70,7 +72,12 @@ class FMClient():
         else:
             raise FmpUrlException(FMClient.ERROR_CODES.get(response.status_code, "") + ": " + query)
 
-
+# Exception handling helper functions
+def get_index(arr : list, idx : int): # returns value of array at valid index. Otherwise return None
+    try:
+        return arr[0]
+    except Exception as e:
+        return None
 
 
 # Conversion to class
@@ -93,18 +100,20 @@ class StockAnalysis:
         self.__debtToAssetsRatio = settings.debtToAssetsRatio
 
         # data 
-        self.balanceSheets = client.search("balance-sheet-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
-        self.incomeStatements = client.search("income-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
-        self.ownersEarningStatements = client.search("owner-earnings?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT))
-        self.financialStatementsGrowth = client.search("financial-growth?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT))
-        self.cashflowStatements = client.search("cash-flow-statement?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT))
+        self.balanceSheets = client.search("balance-sheet-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
+        self.incomeStatements = client.search("income-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
+        self.ownersEarningStatements = client.search("owner-earnings?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT * 4)) # Quarterly values available only so you have to multiply by 4
+        self.financialStatementsGrowth = client.search("financial-growth?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
+        self.cashflowStatements = client.search("cash-flow-statement?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
         self.dividendsData = client.search("dividends?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT * 4))
         self.financialRatios = client.search("ratios?symbol=" + self.symbol)
 
-        self.fmpKeyMetrics = client.search("key-metrics?symbol=" + self.symbol)[0]
-        self.companyProfile = client.search("profile?symbol=" + self.symbol)[0]
-        self.enterpriseValues = client.search("enterprise-values?symbol=" + self.symbol)[0]
+        self.fmpKeyMetrics = get_index(client.search("key-metrics?symbol=" + self.symbol + '&period=annual'), 0)
+        self.companyProfile = get_index(client.search("profile?symbol=" + self.symbol), 0)
+        self.enterpriseValues = get_index(client.search("enterprise-values?symbol=" + self.symbol + '&period=annual'), 0)
 
+
+        
 
     #Set up url
     # Helper functions
@@ -142,6 +151,21 @@ class StockAnalysis:
     
     def _deltaPercentage(self, a, b):
         return round(((b - a)/a) * 100, 2)
+
+    def convertCurrency(self, value : float) -> float:
+            '''Converts any USD currency to Reported Currency on Balance Sheet'''
+            if self.balanceSheets[0]['reportedCurrency'] != "USD":
+                try:
+                    return CurrencyConverter().convert(value,'USD', self.balanceSheets[0]['reportedCurrency'])
+                except ValueError:
+                    
+                    client = genai.Client(api_key=os.getenv('GEMINI_APIKEY')) 
+                    return value * float(client.interactions.create(model="gemini-3.6-flash",
+                                        input=f"Give me the ratio to convert USD to {self.balanceSheets[0]['reportedCurrency']}. Just give me the number").output_text) 
+            else:
+                return value
+            
+            
 
   
 
@@ -192,7 +216,7 @@ class StockAnalysis:
         def calculateEV():
             cash : float = self.balanceSheets[0]["cashAndCashEquivalents"]
             debt : float = self.balanceSheets[0]["totalDebt"]
-            mktCap : float = self.companyProfile["marketCap"]
+            mktCap : float = self.convertCurrency(self.companyProfile["marketCap"])
             self.keyMetrics["EV"] = mktCap + debt - cash
         
         calculateEPV()
@@ -231,37 +255,25 @@ class StockAnalysis:
 
     def getGrossMargins(self):
         self.metrics["Gross Margins"] = self._findAvg(self.financialRatios, "grossProfitMargin")
-
+  
     # Evaluate Fundamentals 
     def analyse(self) -> dict:
         try :
-            if not (self.balanceSheets and self.incomeStatements and self.ownersEarningStatements):
+            if not (self.balanceSheets and self.incomeStatements):
                 raise ValueError(f"insufficient fundamentals to value {self.symbol}")
             # Run all the tests
+            tests = [self.currentRatioCheck,self.peRatioCheck,self.debtRatioCheck, self.noLossesCheck, self.earningsYieldCheck, self.stockRepurchaseCheck,
+                     self.calculateROIC, self.calculateOROIC, self.calculateMarginOfSafety,
+                     self.getBasicInformation,
+                     self.calculateReproductionCost, self.getDividendYield, self.calculateAverageGrowth, self.getROE, self.getGrossMargins]
 
-            # Quality Checks
-            self.currentRatioCheck()
-            self.peRatioCheck()
-            self.debtRatioCheck()
-            self.noLossesCheck()
-            self.earningsYieldCheck()
-            self.stockRepurchaseCheck()
-
-            # Key Value Calculations
-            self.calculateROIC()
-            self.calculateOROIC()
-            self.calculateMarginOfSafety()
-
-            # Qualitative Information
-            self.getBasicInformation()
-            
-            # Supplementary Data
-            self.calculateReproductionCost()
-            self.getDividendYield()
-            self.calculateAverageGrowth()
-            self.getROE()
-            self.getGrossMargins()
-
+            for test in tests:
+                try:
+                    test()
+                except Exception as e:
+                    print("Error: " , e, flush=True)
+                    return # Future feature : continue the loop instead of returning and accomodate for missing data in database schema and UI
+           
             return {
                 "keyMetrics" : self.keyMetrics,
                 "overallMetrics" : self.metrics,
@@ -283,7 +295,6 @@ def analyser(ticker : str, settings : Settings):
         print(e)
 
 
-#test
-
-# setting = Settings()
-# analyser("AAPL", setting)
+# #test
+# settings = Settings()
+# print(analyser("KT" , settings))
