@@ -5,7 +5,11 @@ real StockAnalysis hits the FMP network in __init__, so we construct a bare inst
 with __new__ and set only the attributes each method actually reads.
 """
 
-from backend.backtester.orbitalBacktesting import StockAnalysis
+import pytest
+
+from backend.backtester import orbitalBacktesting as orbital
+from backend.backtester.orbitalBacktesting import FMClient, ProviderError, StockAnalysis, analyser
+from backend.models.backtestingModels import Settings
 
 
 def _bare(**attrs):
@@ -41,6 +45,28 @@ def test_analyse_returns_none_when_core_statements_missing():
     """analyse() fails soft (returns None) rather than crashing on missing fundamentals."""
     obj = _bare(symbol="GDV", balanceSheets=[], incomeStatements=[], ownersEarningStatements=[])
     assert obj.analyse() is None
+
+
+class _Refused:
+    """Stand-in for an FMP response that came back with a refusal status."""
+
+    def __init__(self, status):
+        self.status_code = status
+
+
+@pytest.mark.parametrize("status, message", [
+    (403, "FMP API Key Expired"),
+    (401, "FMP API Key Expired"),
+    (429, "FMP Rate Limit Hit"),
+    (402, "FMP Free Plan"),
+])
+def test_provider_refusal_surfaces_message(monkeypatch, status, message):
+    """FMP refusing us raises the user-facing reason instead of silently returning None."""
+    monkeypatch.setattr(FMClient, "FMP_APIKEY", "dummy-key")
+    monkeypatch.setattr(orbital.requests, "get", lambda *a, **k: _Refused(status))
+
+    with pytest.raises(ProviderError, match=message):
+        analyser("AAPL", Settings())
 
 
 def test_pe_check_follows_the_pe_sensitivity_setting():

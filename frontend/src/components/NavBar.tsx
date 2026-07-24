@@ -1,4 +1,14 @@
-export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen, setScreener, user, onLoginClick, onLogout }: any) {
+import { useState } from "react";
+
+export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, setSettingsOpen, setIsNewsOpen, setScreener, user, onLoginClick, onLogout }: any) {
+  const [value, setValue] = useState("");
+
+  function submitSearch() {
+    const v = value.trim();
+    if (v && v !== ticker) setTicker(v);
+    setValue("");
+  }
+
   return (
     <nav className="nav">
       <div
@@ -11,6 +21,19 @@ export default function NavBar({ goHome, ticker, setSettingsOpen, setIsNewsOpen,
         ArbiSuits
       </div>
       <div className="nav-actions">
+        {showSearch && (
+          <form className="nav-search" onSubmit={(e) => { e.preventDefault(); submitSearch(); }}>
+            <input
+              placeholder="Analyse ticker..."
+              value={value}
+              onChange={(e) => setValue(e.target.value.toUpperCase())}
+              disabled={toSpin}
+            />
+            <button type="submit" disabled={toSpin}>
+              {toSpin ? <span className="spinner" /> : "Analyse"}
+            </button>
+          </form>
+        )}
         <button
           className="screener-button"
           onClick={() => setScreener(true)}

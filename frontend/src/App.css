@@ -63,6 +63,47 @@ body {
   gap: 12px;
 }
 
+.nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 3px 3px 3px 14px;
+}
+
+.nav-search input {
+  width: 120px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Chillax', sans-serif;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.nav-search input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.nav-search > button {
+  width: auto;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.nav-search .spinner {
+  width: 13px;
+  height: 13px;
+}
+
 .nav-links {
   display: flex;
   gap: 36px;
@@ -348,6 +389,14 @@ button:disabled {
   height: 100vh;
   width: 400px;
   background-color: var(--border);
+}
+
+.api-error {
+  margin: 12px 20px;
+  padding: 10px 14px;
+  border: 1px solid #c0504d;
+  border-radius: 8px;
+  color: #ff9b98;
 }
 
 .settings-actions {
@@ -682,6 +731,15 @@ input[type="range"] {
     min-width: 0;
     padding: 10px 8px;
     font-size: 12px;
+  }
+
+  .nav-search {
+    width: 100%;
+  }
+
+  .nav-search input {
+    flex: 1;
+    min-width: 0;
   }
 }
 

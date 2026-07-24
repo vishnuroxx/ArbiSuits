@@ -12,11 +12,22 @@ load_dotenv() # load env variables
 
 # custom exception
 class FmpUrlException(Exception):
-    
-        
+
+
     def __init__(self, *args):
         super().__init__(*args)
 
+
+PROVIDER_ERRORS = {
+    401: "FMP API Key Expired",
+    402: "FMP Free Plan",
+    403: "FMP API Key Expired",
+    429: "Too many requests (FMP Rate Limit Hit)",
+}
+
+
+class ProviderError(Exception):
+    """FMP blocked us (expired key, free plan, or rate limit)."""
 
 
 # metric class
@@ -49,9 +60,7 @@ class FMClient():
     #API KEY SET-UP
     FMP_APIKEY = os.getenv("FMP_APIKEY")
     FMP_BASE_URL = "https://financialmodelingprep.com/stable/"
-    ERROR_CODES = { 403: "Invalid API key",
-                    429: "Too many requests(Add delay)",
-                    500: "Internal Server Error",
+    ERROR_CODES = { 500: "Internal Server Error",
                     400 : "Bad Url"}
     LIMIT = 5
     TIMEOUT = (5, 15)  # (connect, read) seconds
@@ -69,6 +78,8 @@ class FMClient():
         
         if(response.status_code == 200):
             return response.json()
+        elif response.status_code in PROVIDER_ERRORS:
+            raise ProviderError(PROVIDER_ERRORS[response.status_code])
         else:
             raise FmpUrlException(FMClient.ERROR_CODES.get(response.status_code, "") + ": " + query)
 

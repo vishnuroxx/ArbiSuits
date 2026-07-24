@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-87 tests total: 46 backend, 41 frontend. All run in CI on every push/PR to `main`
+90 tests total: 46 backend, 44 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -167,6 +167,14 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | others clickable while one analyses | non-analysing rows still selectable | render `toSpin`+`ticker`, click other row |
 | spinner only on analysing stock | in-flight row spins, others keep label | render `toSpin`+`ticker`, count labelled buttons |
 | fetches on mount when empty | loads data if none passed in | render null data, assert fetch called |
+
+### `NavBar.test.tsx` — component (3) · nav ticker search
+
+| Test | What it checks | How |
+|------|----------------|-----|
+| hides the search unless a stock is being viewed | no input without `showSearch` | render, query DOM |
+| submits a typed ticker uppercased and clears | Enter calls `setTicker("AAPL")`, input empties | type + Enter, assert mock + value |
+| does nothing when the displayed ticker is re-submitted | same-ticker submit is a no-op | type current ticker, assert not called |
 
 ### `SettingsPanel.test.tsx` — component (2) · valuation sliders panel
 
