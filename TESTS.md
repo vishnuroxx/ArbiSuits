@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-90 tests total: 46 backend, 44 frontend. All run in CI on every push/PR to `main`
+109 tests total: 60 backend, 49 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -64,6 +64,9 @@ cd frontend && npm test
 | `test_settings_default_until_saved_then_roundtrip` | defaults first, then saved values | GET → PUT → GET |
 | `test_settings_reject_out_of_range` | bad settings save → 422 | PUT `taxRate: 5` |
 | `test_analyse_requires_authentication` | unauth analyse → 401 | POST with no cookie |
+| `test_validate_ticker_confirms_known_symbol` | known symbol → valid, unknown → invalid | monkeypatch `FMClient`, GET twice |
+| `test_validate_ticker_fails_open_on_provider_error` | FMP outage → valid=true (never blocks analysis) | monkeypatch `FMClient` to raise |
+| `test_validate_ticker_rejects_junk_and_requires_auth` | junk ticker → 422, unauth → 401 | GET without cookie, GET malformed |
 | `test_company_news_returns_articles` | news endpoint returns articles | monkeypatch `News.getNews` |
 | `test_company_news_rejects_foreign_origin` | off-list origin → 403 | POST with a foreign Origin header |
 
@@ -90,6 +93,8 @@ cd frontend && npm test
 | `test_wacc_with_no_debt_is_cost_of_equity` | debt-free WACC = cost of equity | `_calculateWACC` with zero debt |
 | `test_delta_percentage_is_change_from_a_to_b` | percentage-change math | `_deltaPercentage(100, 150)` |
 | `test_analyse_returns_none_when_core_statements_missing` | fails soft, no crash | `analyse()` with empty statements → `None` |
+| `test_provider_refusal_surfaces_message` | FMP 401/402/403/429 → readable error | parametrized, monkeypatch the HTTP call |
+| `test_pe_check_follows_the_pe_sensitivity_setting` | P/E check respects the slider | run check with custom sensitivity |
 
 *(A "bare object" is `StockAnalysis.__new__(...)` with only the needed attributes set,
 so the network calls in `__init__` are skipped.)*
@@ -139,6 +144,7 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | getScreenerData fetches rows | GETs `/getScreenerData` | mocked axios, assert result |
 | getMe reads current user | GETs `/auth/me` | mocked axios, assert result |
 | logout posts to logout | POSTs `/auth/logout` | mocked axios, assert call |
+| validateTicker asks the backend for a verdict | GETs `/validateTicker/{t}`, returns bool | mocked axios, assert call + result |
 | getSettings reads saved settings | GETs `/settings` | mocked axios, assert result |
 | saveSettings puts the settings | PUTs `/settings` with payload | mocked axios, assert payload |
 
@@ -168,13 +174,22 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | spinner only on analysing stock | in-flight row spins, others keep label | render `toSpin`+`ticker`, count labelled buttons |
 | fetches on mount when empty | loads data if none passed in | render null data, assert fetch called |
 
-### `NavBar.test.tsx` — component (3) · nav ticker search
+### `NavBar.test.tsx` — component (4) · nav ticker search
 
 | Test | What it checks | How |
 |------|----------------|-----|
 | hides the search unless a stock is being viewed | no input without `showSearch` | render, query DOM |
 | submits a typed ticker uppercased and clears | Enter calls `setTicker("AAPL")`, input empties | type + Enter, assert mock + value |
 | does nothing when the displayed ticker is re-submitted | same-ticker submit is a no-op | type current ticker, assert not called |
+| locks the input while an analysis is in flight | input disabled during `toSpin` | render with `toSpin`, assert disabled |
+
+### `Toast.test.tsx` — component (3) · toast notifications
+
+| Test | What it checks | How |
+|------|----------------|-----|
+| shows a fired toast with its kind and expires it | `toast()` renders, auto-dismisses after 4s | fake timers, advance past TTL |
+| dismisses a toast when clicked | click removes the toast | fire click, assert gone |
+| stacks multiple toasts at once | several toasts render together, kind classes applied | fire two, assert both + class |
 
 ### `SettingsPanel.test.tsx` — component (2) · valuation sliders panel
 
