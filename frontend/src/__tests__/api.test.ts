@@ -78,7 +78,7 @@ describe("api client", () => {
   it("getCompanyNews posts the ticker and day range", async () => {
     post.mockResolvedValue({ data: [{ headline: "hi" }] });
     const news = await getCompanyNews("AAPL", 3);
-    expect(post).toHaveBeenCalledWith("/companyNews", { ticker: "AAPL", days: 3 });
+    expect(post).toHaveBeenCalledWith("/companyNews", { ticker: "AAPL", days: 3 }, { timeout: 20000 });
     expect(news?.[0].headline).toBe("hi");
   });
 

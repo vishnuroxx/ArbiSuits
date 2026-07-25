@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatNumber,
   formatPercentage,
+  formatRelativeTime,
   formatScaled,
 } from "../utils/format";
 
@@ -34,6 +35,26 @@ describe("formatNumber", () => {
 
   it("keeps up to two decimals", () => {
     expect(formatNumber(1234.5)).toBe("1,234.5");
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const ago = (sec: number) => new Date(Date.now() - sec * 1000).toISOString();
+
+  it("says 'just now' under a minute", () => {
+    expect(formatRelativeTime(ago(30))).toBe("just now");
+  });
+
+  it("reports hours ago", () => {
+    expect(formatRelativeTime(ago(3 * 3600))).toBe("3 hours ago");
+  });
+
+  it("reports days ago", () => {
+    expect(formatRelativeTime(ago(2 * 86400))).toBe("2 days ago");
+  });
+
+  it("returns empty string for an unparseable date", () => {
+    expect(formatRelativeTime("not-a-date")).toBe("");
   });
 });
 
