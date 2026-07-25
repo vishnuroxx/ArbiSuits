@@ -1,6 +1,11 @@
 // Unit tests for the number / currency / percentage formatting helpers.
 import { describe, expect, it } from "vitest";
-import { formatCurrency, formatNumber, formatPercentage } from "../utils/format";
+import {
+  formatCurrency,
+  formatNumber,
+  formatPercentage,
+  formatScaled,
+} from "../utils/format";
 
 describe("formatPercentage", () => {
   it("renders a fraction as a percent", () => {
@@ -29,5 +34,20 @@ describe("formatNumber", () => {
 
   it("keeps up to two decimals", () => {
     expect(formatNumber(1234.5)).toBe("1,234.5");
+  });
+});
+
+describe("formatScaled", () => {
+  it("scales to a fixed unit with a suffix", () => {
+    expect(formatScaled(122.15e9, "B")).toBe("122.15B");
+    expect(formatScaled(1_500_000, "M")).toBe("1.5M");
+  });
+
+  it("delegates to compact currency for auto", () => {
+    expect(formatScaled(2_000_000, "auto")).toBe("$2M");
+  });
+
+  it("keeps the sign on negatives", () => {
+    expect(formatScaled(-8.57e9, "B")).toBe("-8.57B");
   });
 });

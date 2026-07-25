@@ -50,6 +50,16 @@ export interface NewsItem {
   url: string;
 }
 
+export type Statement = Record<string, (number | null)[]>;
+
+export interface Financials {
+  years: string[];
+  currency: string;
+  income: Statement;
+  balance: Statement;
+  cashflow: Statement;
+}
+
 export interface ScreenerRow {
   ticker_id: string;
   company_name: string;
@@ -79,6 +89,12 @@ export async function validateTicker(ticker: string) {
 export async function getCompanyNews(ticker: string, days: number) {
   if (!ticker) return null;
   const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days });
+  return data;
+}
+
+export async function getFinancials(ticker: string) {
+  if (!ticker) return null;
+  const { data } = await api.get<Financials>(`/financials/${ticker}`);
   return data;
 }
 

@@ -1,4 +1,5 @@
 import BooleanMetric from "./metricsCards/BooleanMetric";
+import FinancialsPanel from "./FinancialsPanel";
 import KeyMetrics from "./metricsCards/KeyMetric";
 import Metric from "./metricsCards/Metric";
 import NewsCard from "./news/NewsCard";
@@ -7,7 +8,7 @@ import StockCarousel from "./StockCarousel";
 import { useDragScroll } from "../utils/useDragScroll";
 import { metricsDataMap } from "./record_mappings/mappings";
 
-export default function StockDataCard({ data, news, onSelect }: any) {
+export default function StockDataCard({ data, news, financials, onSelect }: any) {
   const { ref, drag, handlers } = useDragScroll<HTMLDivElement>();
   return (
     <div className="data-cards">
@@ -65,6 +66,8 @@ export default function StockDataCard({ data, news, onSelect }: any) {
             </div>
           </section>
         </div>
+
+        <FinancialsPanel financials={financials} />
 
         <section className="results-news">
           <h2>Recent News</h2>

@@ -14,6 +14,7 @@ import {
   analyseTicker,
   DEFAULT_SETTINGS,
   getCompanyNews,
+  getFinancials,
   getMe,
   getSettings,
   logout,
@@ -23,7 +24,7 @@ import {
 } from "./api";
 import Screener from "./components/Screener.tsx";
 import Toast, { toast } from "./components/Toast.tsx";
-import type { AnalyseResponse, AuthUser, NewsItem } from "./api";
+import type { AnalyseResponse, AuthUser, Financials, NewsItem } from "./api";
 
 function App() {
   const [data, setData] = useState<AnalyseResponse | null>(null);
@@ -41,6 +42,8 @@ function App() {
   const [isNewsOpen, setIsNewsOpen] = useState(false);
 
   const [news, setNews] = useState<NewsItem[] | null>(null);
+
+  const [financials, setFinancials] = useState<Financials | null>(null);
 
   const [screenerData, setScreenerData] = useState(null);
 
@@ -85,8 +88,14 @@ function App() {
   useEffect(() => {
     latestTicker.current = ticker;
     handleNews();
-    handleAnalysis();
+    handleFinancials();
   }, [ticker]);
+
+  function selectTicker(t: string, fromScreener = false) {
+    setTicker(t);
+    latestTicker.current = t;
+    runAnalysis(t, fromScreener);
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -100,19 +109,20 @@ function App() {
     setSettingsOpen(false);
   }
 
-  async function handleAnalysis() {
-    if (!ticker) return;
-    const t = ticker;
+  async function runAnalysis(t: string, fromScreener = false) {
+    if (!t) return;
     try {
       setSpinner(true);
 
-      const valid = /^[A-Z.\-]{1,10}$/.test(t) && (await validateTicker(t).catch(() => true));
+      const valid =
+        fromScreener ||
+        (/^[A-Z.\-]{1,10}$/.test(t) && (await validateTicker(t).catch(() => true)));
       if (!valid) {
         if (t === latestTicker.current) toast(`"${t}" is not a recognised ticker`);
         return;
       }
 
-      const value = await analyseTicker(t, settings);
+      const value = await analyseTicker(t, fromScreener ? DEFAULT_SETTINGS : settings);
       if (latestTicker.current && t !== latestTicker.current) return;
 
       setData(value);
@@ -145,12 +155,24 @@ function App() {
     }
   }
 
+  async function handleFinancials() {
+    const t = ticker;
+    try {
+      const statements = await getFinancials(t);
+      if (!latestTicker.current || t === latestTicker.current)
+        setFinancials(statements);
+    } catch (error) {
+      setFinancials(null);
+      console.log(error);
+    }
+  }
+
   return (
     <>
       <NavBar
         goHome={goHome}
         ticker={ticker}
-        setTicker={setTicker}
+        setTicker={selectTicker}
         showSearch={!!data && !screenerOpen}
         toSpin={toSpin}
         setSettingsOpen={setSettingsOpen}
@@ -168,18 +190,19 @@ function App() {
           screenerData={screenerData}
           toSpin={toSpin}
           ticker={ticker}
-          setTicker={setTicker}
+          setTicker={(t: string) => selectTicker(t, true)}
         />
       ) : data ? (
         <StockDataCard
           data={data}
           news={news}
-          onSelect={(t: string) => setTicker(t)}
+          financials={financials}
+          onSelect={(t: string) => selectTicker(t)}
         />
       ) : (
         <LandingBody
           setSettingsOpen={setSettingsOpen}
-          setTicker={setTicker}
+          setTicker={selectTicker}
           toSpin={toSpin}
         />
       )}
