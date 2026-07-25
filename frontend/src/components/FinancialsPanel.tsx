@@ -33,10 +33,19 @@ const CHARTED: Record<Tab, [string, string][]> = {
 export default function FinancialsPanel({
   financials,
 }: {
-  financials: Financials | null;
+  financials: Financials | null | undefined;
 }) {
   const [tab, setTab] = useState<Tab>("income");
   const [unit, setUnit] = useState<Unit>("auto");
+
+  if (financials === undefined) {
+    return (
+      <section className="financials">
+        <h2>Financials</h2>
+        <div className="panel-loading"><span className="spinner" /> Loading financials…</div>
+      </section>
+    );
+  }
 
   if (!financials?.years.length) {
     return (

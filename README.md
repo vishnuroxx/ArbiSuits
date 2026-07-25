@@ -253,7 +253,7 @@ An automated alert system that pushes real-time notifications to users the momen
 | Backend | Python, FastAPI, SQLAlchemy (async), Alembic, slowapi | Implemented |
 | Frontend | React, TypeScript, Vite, Axios (hand-rolled CSS, no UI framework) | Implemented |
 | Auth | bcrypt, JWT (PyJWT), zxcvbn password-strength gate | Implemented |
-| Data sources | Financial Modeling Prep (financials), Finnhub (news), FRED (AAA bond yield), SEC EDGAR (filings), Yahoo Finance / yfinance (prices + screener) | Implemented |
+| Data sources | Financial Modeling Prep (financials), Yahoo Finance / yfinance (news + prices + screener), FRED (AAA bond yield), SEC EDGAR (filings) | Implemented |
 | Databases | PostgreSQL | Implemented |
 | Infrastructure | Docker, Docker Compose | Implemented |
 | CI | GitHub Actions (backend and frontend jobs on every push and PR) | Implemented |
@@ -268,7 +268,7 @@ entirely in Docker, so no local Python setup is needed.
 
 ```bash
 # 1. Secrets — copy the examples and fill in the keys.
-#    backend/.env  needs FMP_APIKEY, FH_NEWS_APIKEY, FRED_APIKEY, JWT_SECRET (>=32 chars)
+#    backend/.env  needs FMP_APIKEY, FRED_APIKEY, JWT_SECRET (>=32 chars)
 #    frontend/.env needs VITE_API_URL=http://localhost:8000
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
@@ -491,7 +491,7 @@ ArbiSuits has **87 automated tests** (46 backend, 41 frontend) spanning unit, co
 
 ### 7.2 Tooling
 
-- **Backend** — pytest, pytest-asyncio, and httpx (driving the app in-process via `ASGITransport`). Integration tests run against a disposable `arbisuits_test` PostgreSQL database, created and migrated with the project's real Alembic migrations so the schema matches production. Tables are truncated between tests, the rate limiter is disabled, and the FMP / Finnhub calls are stubbed.
+- **Backend** — pytest, pytest-asyncio, and httpx (driving the app in-process via `ASGITransport`). Integration tests run against a disposable `arbisuits_test` PostgreSQL database, created and migrated with the project's real Alembic migrations so the schema matches production. Tables are truncated between tests, the rate limiter is disabled, and the FMP / yfinance / FRED calls are stubbed.
 - **Frontend** — Vitest with React Testing Library and a jsdom environment; `axios` and the API client are mocked so component tests exercise behaviour, not the network.
 
 ### 7.3 Running the Tests

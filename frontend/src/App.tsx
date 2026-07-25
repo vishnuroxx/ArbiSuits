@@ -43,7 +43,7 @@ function App() {
 
   const [news, setNews] = useState<NewsItem[] | null>(null);
 
-  const [financials, setFinancials] = useState<Financials | null>(null);
+  const [financials, setFinancials] = useState<Financials | null | undefined>(undefined);
 
   const [screenerData, setScreenerData] = useState(null);
 
@@ -139,30 +139,29 @@ function App() {
   }
 
   /* News API Call */
-  const [, setNewsSpinner] = useState(false);
   const days = 30;
 
   async function handleNews() {
     const t = ticker;
+    setNews(null);
     try {
-      setNewsSpinner(true);
       const items = await getCompanyNews(t, days);
-      if (!latestTicker.current || t === latestTicker.current) setNews(items);
+      if (!latestTicker.current || t === latestTicker.current) setNews(items ?? []);
     } catch (error) {
+      if (!latestTicker.current || t === latestTicker.current) setNews([]);
       console.log(error);
-    } finally {
-      setNewsSpinner(false);
     }
   }
 
   async function handleFinancials() {
     const t = ticker;
+    setFinancials(undefined);
     try {
       const statements = await getFinancials(t);
       if (!latestTicker.current || t === latestTicker.current)
         setFinancials(statements);
     } catch (error) {
-      setFinancials(null);
+      if (!latestTicker.current || t === latestTicker.current) setFinancials(null);
       console.log(error);
     }
   }

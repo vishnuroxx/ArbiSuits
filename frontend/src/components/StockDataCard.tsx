@@ -80,7 +80,9 @@ export default function StockDataCard({ data, news, financials, onSelect }: any)
               if (drag.current.moved) e.preventDefault();
             }}
           >
-            {news?.length ? (
+            {news === null ? (
+              <div className="panel-loading"><span className="spinner" /> Loading news…</div>
+            ) : news.length ? (
               news.slice(0, 12).map((article: any, i: number) => (
                 <a
                   key={i}
