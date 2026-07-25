@@ -10,7 +10,6 @@ Prereqs: **Docker Desktop** running. Put secrets in `backend/.env` (copy the exa
 
 ```env
 FMP_APIKEY=...          # financials (Financial Modeling Prep)
-FH_NEWS_APIKEY=...      # news (Finnhub)
 FRED_APIKEY=...         # AAA bond yield (FRED)
 JWT_SECRET=...          # >= 32 chars
 ```
@@ -54,7 +53,7 @@ docker compose exec -w / backend python -m pytest \
   backend/tests/test_config_unit.py backend/tests/test_news_unit.py
 ```
 
-Every external API (FMP / Finnhub / FRED) is stubbed, so the suite is deterministic and
+Every external API (FMP / yfinance / FRED) is stubbed, so the suite is deterministic and
 offline. The full per-test catalogue is in [../TESTS.md](../TESTS.md).
 
 ## 3. CI
@@ -86,7 +85,7 @@ suite in §2.
 - `utils.py` — `analyseAndStore` (valuation → rows) and `resultToResponse` (the single field mapper).
 - `backtester/orbitalBacktesting.py` — the valuation engine + cached FMP/FRED fetch.
 - `screener/experimental/screener.py` — the live fundamentals screener (`screener/` also holds the parked event screener).
-- `news/news.py` — Finnhub company news, cached in-process.
+- `news/news.py` — Yahoo Finance (yfinance) company news, normalised and cached in-process.
 - `handlers/auth.py` — bcrypt + JWT-cookie auth, origin/CSRF check.
 - `config.py` — pydantic-settings; reads `.env`, normalizes the DB URL, enforces prod secrets.
 - `models/` — SQLAlchemy tables (`databaseModels.py`) and request models (`backtestingModels.py`, etc.).
