@@ -1,0 +1,52 @@
+databases:
+  - name: arbisuits-db
+    plan: free
+    databaseName: arbisuits
+    user: arbisuits
+
+services:
+  - type: web
+    name: arbisuits-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: arbisuits-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS # set to your Vercel URL (e.g. https://arbisuits.vercel.app)
+        sync: false
+      - key: FMP_APIKEY
+        sync: false
+      - key: FRED_APIKEY
+        sync: false
+
+  # Nightly data refresh: screener -> valuation -> Postgres.
+  - type: cron
+    name: arbisuits-orchestrator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    schedule: "0 6 * * *"
+    dockerCommand: sh -c "cd / && python -m backend.orchestrator"
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: arbisuits-db
+          property: connectionString
+      - key: FMP_APIKEY
+        sync: false
+      - key: FRED_APIKEY
+        sync: false
+      - key: SEC_EMAIL
+        sync: false

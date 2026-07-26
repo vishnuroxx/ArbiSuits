@@ -41,5 +41,12 @@ def test_development_also_rejects_short_jwt_secret():
 
 
 def test_production_accepts_strong_jwt_secret():
-    """Production boots when the JWT secret is long enough."""
-    assert _settings(environment="production", jwt_secret="y" * 32).environment == "production"
+    """Production boots when the JWT secret is long enough and origins are set."""
+    s = _settings(environment="production", jwt_secret="y" * 32, allowed_origins="https://app.example.com")
+    assert s.environment == "production"
+
+
+def test_production_rejects_localhost_origins():
+    """Booting in production with localhost origins is refused (would 403 every request)."""
+    with pytest.raises(ValidationError, match="ALLOWED_ORIGINS"):
+        _settings(environment="production", jwt_secret="y" * 32, allowed_origins="http://localhost:5173")

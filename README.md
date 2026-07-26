@@ -606,7 +606,7 @@ sequenceDiagram
 
 ## 7. Testing & Quality Assurance
 
-ArbiSuits has **128 automated tests** (67 backend, 61 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The count has grown from 87 as the settings, financials, news, ticker-search and validation features landed.
+ArbiSuits has **129 automated tests** (68 backend, 61 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The count has grown from 87 as the settings, financials, news, ticker-search and validation features landed.
 
 The suite is lean by design. It covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
 
@@ -630,7 +630,7 @@ The suite is lean by design. It covers the parts that would hurt if they broke (
 ### 7.3 Running the Tests
 
 ```bash
-# Backend: 67 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
+# Backend: 68 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
 python -m pytest backend/tests
 
 # Backend: unit tests only, no database required
@@ -706,7 +706,7 @@ Goal: extend the system with useful features, harden it with system/user testing
 - **Backtester & performance optimisation.** Valuation-engine redesign and correctness fixes; all blocking provider work moved off the async event loop (`asyncio.to_thread`); five in-process caching layers (raw statements, FRED yield, financials, news, ticker-existence) so provider usage is about one fetch per ticker per hour.
 - **Reusable toast system** and consistent loading states across news and financials.
 - **Wider screener coverage** across more exchanges, with a `failed_tickers` tally for symbols the valuation can't price.
-- **System/user testing.** Suite grown from 87 to 128 with CI kept green throughout (§7), and a documented bug-fix record (§8).
+- **System/user testing.** Suite grown from 87 to 129 with CI kept green throughout (§7), and a documented bug-fix record (§8).
 
 **Future directions** (beyond the current build):
 
@@ -756,7 +756,7 @@ The commit messages map to real units of work (the screener and orchestrator, ba
 Quality rests on three layers.
 
 1. **Static safety nets** run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend.
-2. **The automated test suite** described in §7: 128 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener, the news/financials/settings features and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md).
+2. **The automated test suite** described in §7: 129 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener, the news/financials/settings features and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md).
 3. **Continuous integration.** A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel.
 
 We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.

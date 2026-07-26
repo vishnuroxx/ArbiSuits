@@ -26,6 +26,8 @@ class Settings(BaseSettings):
                 break
         if len(self.jwt_secret) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
+        if self.environment == "production" and "localhost" in self.allowed_origins:
+            raise ValueError("ALLOWED_ORIGINS must be your deployed frontend URL in production, not localhost")
         return self
 
 

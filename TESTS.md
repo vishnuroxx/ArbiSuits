@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-128 tests total: 67 backend, 61 frontend. All run in CI on every push/PR to `main`
+129 tests total: 68 backend, 61 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -99,14 +99,15 @@ cd frontend && npm test
 *(A "bare object" is `StockAnalysis.__new__(...)` with only the needed attributes set,
 so the network calls in `__init__` are skipped.)*
 
-### `test_config_unit.py` — unit (5) · Settings validation
+### `test_config_unit.py` — unit (6) · Settings validation
 
 | Test | What it checks | How |
 |------|----------------|-----|
 | `test_database_url_gets_asyncpg_driver` | `postgres[ql]://` → asyncpg driver | build Settings with each URL (parametrized) |
 | `test_asyncpg_url_is_left_unchanged` | async URL passes through | build Settings, assert unchanged |
 | `test_production_rejects_short_jwt_secret` | prod + weak secret refuses boot | expect `ValidationError` |
-| `test_production_accepts_strong_jwt_secret` | prod + strong secret boots | build Settings, assert environment |
+| `test_production_accepts_strong_jwt_secret` | prod + strong secret and real origins boots | build Settings, assert environment |
+| `test_production_rejects_localhost_origins` | prod + localhost origins refuses boot | expect `ValidationError` |
 
 ### `test_news_unit.py` — unit (5) · yfinance news shaping (no network)
 
