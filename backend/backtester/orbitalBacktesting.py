@@ -114,7 +114,7 @@ class StockAnalysis:
         self.balanceSheets = client.search("balance-sheet-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
         self.incomeStatements = client.search("income-statement?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
         self.ownersEarningStatements = client.search("owner-earnings?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT * 4)) # Quarterly values available only so you have to multiply by 4
-        self.financialStatementsGrowth = client.search("financial-growth?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
+        self.financialStatementsGrowth = client.search("financial-growth?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT * 2) + '&period=annual')
         self.cashflowStatements = client.search("cash-flow-statement?symbol="+ self.symbol + "&limit=" + str(self.client.LIMIT) + '&period=annual')
         self.dividendsData = client.search("dividends?symbol=" + self.symbol + "&limit=" + str(self.client.LIMIT * 4))
         self.financialRatios = client.search("ratios?symbol=" + self.symbol)
@@ -122,9 +122,6 @@ class StockAnalysis:
         self.fmpKeyMetrics = get_index(client.search("key-metrics?symbol=" + self.symbol + '&period=annual'), 0)
         self.companyProfile = get_index(client.search("profile?symbol=" + self.symbol), 0)
         self.enterpriseValues = get_index(client.search("enterprise-values?symbol=" + self.symbol + '&period=annual'), 0)
-
-
-        
 
     #Set up url
     # Helper functions
@@ -138,13 +135,11 @@ class StockAnalysis:
         if avgDebt == 0:  # no debt financing => WACC is simply the cost of equity
             return self.costOfEquity
         interestRate : float = self._findAvg(self.incomeStatements, "interestExpense") / avgDebt
-        equity : float = self.balanceSheets[0]["totalEquity"]
+        total : float = self.calculateReproductionCost()
         debt : float = self.balanceSheets[0]["totalDebt"]
-        total : float = equity + debt 
-    
+        equity : float = total - debt
+        
         WACC : float = (equity/total) * self.costOfEquity + (debt/total) * interestRate * (1 - self.taxRate)
-       
-
         return WACC
     
     def _findTotal(self, data : dict, varName : str): # helper function
@@ -212,7 +207,7 @@ class StockAnalysis:
 
 
     def calculateOROIC(self):
-        ownersEarnings : int = self._findAvg(self.ownersEarningStatements, "ownersEarnings")
+        ownersEarnings : int = self._findAvg(self.ownersEarningStatements, "ownersEarnings") * 4 # quarterly avg * 4 -> yearly average
         investedCapital : int = self._calculateInvestedCapital()
         EconomicNOPAT : float  = ownersEarnings * (1 - self.taxRate)
         self.keyMetrics["OROIC"] = round(EconomicNOPAT / investedCapital, 2) 
@@ -221,8 +216,9 @@ class StockAnalysis:
     def calculateMarginOfSafety(self):
         def calculateEPV(): 
             WACC : float = self._calculateWACC() 
-            ownersEarnings : float = self._findAvg(self.ownersEarningStatements, "ownersEarnings")
+            ownersEarnings : float = self._findAvg(self.ownersEarningStatements, "ownersEarnings") * 4 # quarterly avg * 4 -> yearly average
             self.keyMetrics["EPV"] = ownersEarnings / WACC
+        
             
         def calculateEV():
             cash : float = self.balanceSheets[0]["cashAndCashEquivalents"]
@@ -241,7 +237,7 @@ class StockAnalysis:
         self.qualitativeMetrics["Sector"] = self.companyProfile["sector"]
 
     # Supplementary 
-    def calculateReproductionCost(self):
+    def calculateReproductionCost(self) -> float:
         adjustedAssets = (self.balanceSheets[0]["totalAssets"] \
                         - 0.2 * self.balanceSheets[0]["accountsReceivables"] \
                         - self.balanceSheets[0]["goodwill"] \
@@ -254,6 +250,8 @@ class StockAnalysis:
 
         self.metrics["Reproduction Value"] = adjustedAssets + intangibles
         self.metrics["Estimated Intangibles"] = intangibles
+
+        return adjustedAssets + intangibles
     
     def calculateAverageGrowth(self):
         self.metrics["Average EPS Growth"] =  self._findAvg(self.financialStatementsGrowth, "epsgrowth")
@@ -277,7 +275,7 @@ class StockAnalysis:
                      self.calculateROIC, self.calculateOROIC, self.calculateMarginOfSafety,
                      self.getBasicInformation,
                      self.calculateReproductionCost, self.getDividendYield, self.calculateAverageGrowth, self.getROE, self.getGrossMargins]
-
+            
             for test in tests:
                 try:
                     test()
@@ -308,4 +306,4 @@ def analyser(ticker : str, settings : Settings):
 
 # #test
 # settings = Settings()
-# print(analyser("KT" , settings))
+# analyser("JNJ" , settings)
