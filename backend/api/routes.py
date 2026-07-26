@@ -1,10 +1,11 @@
 import asyncio
 
-from fastapi import APIRouter, Depends, Path, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy import and_, select, text
 
+from ..backtester.financials import getFinancials
 from ..backtester.orbitalBacktesting import FMClient, analyser
 from ..database.database import SessionLocal
 from ..handlers import auth
@@ -27,7 +28,7 @@ async def analyse(request: Request, req: AnalyseRequest):
     if req.settings != Settings():
         result = await asyncio.to_thread(analyser, ticker, req.settings)
         if result is None:
-            return {"keyMetrics": None, "overallMetrics": None, "booleanMetrics": None, "qualitativeMetrics": None}
+            raise HTTPException(422, f"Couldn't value {ticker} — its key metrics are missing or incomplete.")
         return resultToResponse(result)
 
     # SQL Statements for querying data from tables
@@ -54,6 +55,8 @@ async def analyse(request: Request, req: AnalyseRequest):
         qualitativeMetricsQuery = await db.execute(qualitativeMetricsStmt)
 
     keyMetrics = keyMetricsQuery.mappings().first()
+    if keyMetrics is None:
+        raise HTTPException(422, f"Couldn't value {ticker} — its key metrics are missing or incomplete.")
 
     return {
         "keyMetrics": keyMetrics,
@@ -77,6 +80,13 @@ async def validate_ticker(request: Request, ticker: str = Path(pattern=r"^[A-Za-
         except Exception:
             return {"valid": True}
     return {"valid": _ticker_cache[t]}
+
+
+@router.get("/financials/{ticker}", dependencies=[Depends(get_current_user)])
+@limiter.limit("30/minute")
+async def financials(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
+    """Annual income / balance / cash flow statements for the Financials section."""
+    return await asyncio.to_thread(getFinancials, ticker.upper())
 
 
 @router.post("/companyNews", dependencies=[Depends(verify_origin)])

@@ -41,6 +41,12 @@ def test_delta_percentage_is_change_from_a_to_b():
     assert _bare()._deltaPercentage(100, 150) == 50.0
 
 
+def test_convert_currency_falls_back_to_unconverted_for_unsupported_currency():
+    """A currency ECB doesn't cover (ARS) returns the value unconverted, not a crash."""
+    obj = _bare(balanceSheets=[{"reportedCurrency": "ARS"}])
+    assert obj.convertCurrency(1000) == 1000
+
+
 def test_analyse_returns_none_when_core_statements_missing():
     """analyse() fails soft (returns None) rather than crashing on missing fundamentals."""
     obj = _bare(symbol="GDV", balanceSheets=[], incomeStatements=[], ownersEarningStatements=[])

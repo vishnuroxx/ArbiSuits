@@ -1,6 +1,6 @@
 # ArbiSuits — Tests
 
-109 tests total: 60 backend, 49 frontend. All run in CI on every push/PR to `main`
+129 tests total: 68 backend, 61 frontend. All run in CI on every push/PR to `main`
 (`.github/workflows/ci.yml`).
 
 ## Strategy
@@ -99,20 +99,25 @@ cd frontend && npm test
 *(A "bare object" is `StockAnalysis.__new__(...)` with only the needed attributes set,
 so the network calls in `__init__` are skipped.)*
 
-### `test_config_unit.py` — unit (5) · Settings validation
+### `test_config_unit.py` — unit (6) · Settings validation
 
 | Test | What it checks | How |
 |------|----------------|-----|
 | `test_database_url_gets_asyncpg_driver` | `postgres[ql]://` → asyncpg driver | build Settings with each URL (parametrized) |
 | `test_asyncpg_url_is_left_unchanged` | async URL passes through | build Settings, assert unchanged |
 | `test_production_rejects_short_jwt_secret` | prod + weak secret refuses boot | expect `ValidationError` |
-| `test_production_accepts_strong_jwt_secret` | prod + strong secret boots | build Settings, assert environment |
+| `test_production_accepts_strong_jwt_secret` | prod + strong secret and real origins boots | build Settings, assert environment |
+| `test_production_rejects_localhost_origins` | prod + localhost origins refuses boot | expect `ValidationError` |
 
-### `test_news_unit.py` — unit (1) · preferred-ticker normalization
+### `test_news_unit.py` — unit (5) · yfinance news shaping (no network)
 
 | Test | What it checks | How |
 |------|----------------|-----|
-| `test_getnews_strips_preferred_suffix_to_common_symbol` | preferred ticker (`CMRE-PB`) queries common (`CMRE`) news | stub `NewsClient`, assert queried symbol |
+| `test_getnews_strips_preferred_suffix_to_common_symbol` | preferred ticker (`CMRE-PB`) queries common (`CMRE`) news | fake `yf.Ticker`, assert queried symbol |
+| `test_getnews_normalises_nested_payload_to_flat_fields` | nested item → five flat card fields | fake payload, assert mapped dict |
+| `test_getnews_drops_items_without_title_or_url` | items missing title/url are filtered | mixed payload, assert survivors |
+| `test_getnews_keeps_older_articles` | older articles kept (no date window) | old + fresh payload, assert both kept |
+| `test_getnews_returns_empty_on_provider_error` | provider failure → `[]`, not cached | fake `yf.Ticker` that raises |
 
 ---
 
@@ -120,7 +125,7 @@ so the network calls in `__init__` are skipped.)*
 
 Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hits the network.
 
-### `format.test.ts` — unit (6) · formatting helpers
+### `format.test.ts` — unit (13) · formatting helpers
 
 | Test | What it checks | How |
 |------|----------------|-----|
@@ -130,6 +135,13 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | compact millions | `formatCurrency(2_000_000)` → `$2M` | call + assert string |
 | adds thousands separators | `formatNumber(1_000_000)` → `1,000,000` | call + assert string |
 | keeps up to two decimals | `formatNumber(1234.5)` → `1,234.5` | call + assert string |
+| relative time 'just now' | under a minute → `just now` | `formatRelativeTime`, assert string |
+| relative time hours | 3h ago → `3 hours ago` | `formatRelativeTime`, assert string |
+| relative time days | 2d ago → `2 days ago` | `formatRelativeTime`, assert string |
+| relative time invalid date | unparseable → `""` | `formatRelativeTime`, assert empty |
+| `formatScaled` fixed unit + suffix | `122.15e9,"B"` → `122.15B` | call + assert string |
+| `formatScaled` auto → compact currency | `2e6,"auto"` → `$2M` | call + assert string |
+| `formatScaled` keeps sign | `-8.57e9,"B"` → `-8.57B` | call + assert string |
 
 ### `api.test.ts` — unit (11) · api client sends the right requests
 
@@ -190,6 +202,14 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | shows a fired toast with its kind and expires it | `toast()` renders, auto-dismisses after 4s | fake timers, advance past TTL |
 | dismisses a toast when clicked | click removes the toast | fire click, assert gone |
 | stacks multiple toasts at once | several toasts render together, kind classes applied | fire two, assert both + class |
+
+### `NewsCard.test.tsx` — component (3) · news article card
+
+| Test | What it checks | How |
+|------|----------------|-----|
+| renders headline + source · relative time | card shows title and `Reuters · 3 hours ago` | render, query text |
+| renders the thumbnail when present | `img.news-image` exists | render, query DOM |
+| renders no image element when absent | `image: null` → no `<img>` | render, assert none |
 
 ### `SettingsPanel.test.tsx` — component (2) · valuation sliders panel
 

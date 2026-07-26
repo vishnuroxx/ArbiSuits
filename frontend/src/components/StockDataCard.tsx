@@ -1,4 +1,5 @@
 import BooleanMetric from "./metricsCards/BooleanMetric";
+import FinancialsPanel from "./FinancialsPanel";
 import KeyMetrics from "./metricsCards/KeyMetric";
 import Metric from "./metricsCards/Metric";
 import NewsCard from "./news/NewsCard";
@@ -7,7 +8,7 @@ import StockCarousel from "./StockCarousel";
 import { useDragScroll } from "../utils/useDragScroll";
 import { metricsDataMap } from "./record_mappings/mappings";
 
-export default function StockDataCard({ data, news, onSelect }: any) {
+export default function StockDataCard({ data, news, financials, onSelect }: any) {
   const { ref, drag, handlers } = useDragScroll<HTMLDivElement>();
   return (
     <div className="data-cards">
@@ -66,6 +67,8 @@ export default function StockDataCard({ data, news, onSelect }: any) {
           </section>
         </div>
 
+        <FinancialsPanel financials={financials} />
+
         <section className="results-news">
           <h2>Recent News</h2>
           <div
@@ -77,7 +80,9 @@ export default function StockDataCard({ data, news, onSelect }: any) {
               if (drag.current.moved) e.preventDefault();
             }}
           >
-            {news?.length ? (
+            {news === null ? (
+              <div className="panel-loading"><span className="spinner" /> Loading news…</div>
+            ) : news.length ? (
               news.slice(0, 12).map((article: any, i: number) => (
                 <a
                   key={i}

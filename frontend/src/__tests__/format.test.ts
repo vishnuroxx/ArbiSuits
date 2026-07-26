@@ -1,6 +1,12 @@
 // Unit tests for the number / currency / percentage formatting helpers.
 import { describe, expect, it } from "vitest";
-import { formatCurrency, formatNumber, formatPercentage } from "../utils/format";
+import {
+  formatCurrency,
+  formatNumber,
+  formatPercentage,
+  formatRelativeTime,
+  formatScaled,
+} from "../utils/format";
 
 describe("formatPercentage", () => {
   it("renders a fraction as a percent", () => {
@@ -29,5 +35,40 @@ describe("formatNumber", () => {
 
   it("keeps up to two decimals", () => {
     expect(formatNumber(1234.5)).toBe("1,234.5");
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const ago = (sec: number) => new Date(Date.now() - sec * 1000).toISOString();
+
+  it("says 'just now' under a minute", () => {
+    expect(formatRelativeTime(ago(30))).toBe("just now");
+  });
+
+  it("reports hours ago", () => {
+    expect(formatRelativeTime(ago(3 * 3600))).toBe("3 hours ago");
+  });
+
+  it("reports days ago", () => {
+    expect(formatRelativeTime(ago(2 * 86400))).toBe("2 days ago");
+  });
+
+  it("returns empty string for an unparseable date", () => {
+    expect(formatRelativeTime("not-a-date")).toBe("");
+  });
+});
+
+describe("formatScaled", () => {
+  it("scales to a fixed unit with a suffix", () => {
+    expect(formatScaled(122.15e9, "B")).toBe("122.15B");
+    expect(formatScaled(1_500_000, "M")).toBe("1.5M");
+  });
+
+  it("delegates to compact currency for auto", () => {
+    expect(formatScaled(2_000_000, "auto")).toBe("$2M");
+  });
+
+  it("keeps the sign on negatives", () => {
+    expect(formatScaled(-8.57e9, "B")).toBe("-8.57B");
   });
 });

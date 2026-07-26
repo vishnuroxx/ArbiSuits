@@ -39,15 +39,21 @@ export interface AnalyseResponse {
 }
 
 export interface NewsItem {
-  category: string;
-  datetime: number;
   headline: string;
-  id: number;
-  image: string;
-  related: string;
-  source: string;
-  summary: string;
+  source: string | null;
   url: string;
+  image: string | null;
+  datetime: string | null;
+}
+
+export type Statement = Record<string, (number | null)[]>;
+
+export interface Financials {
+  years: string[];
+  currency: string;
+  income: Statement;
+  balance: Statement;
+  cashflow: Statement;
 }
 
 export interface ScreenerRow {
@@ -76,9 +82,17 @@ export async function validateTicker(ticker: string) {
   return data.valid;
 }
 
+const UPSTREAM_TIMEOUT = 20000;
+
 export async function getCompanyNews(ticker: string, days: number) {
   if (!ticker) return null;
-  const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days });
+  const { data } = await api.post<NewsItem[]>("/companyNews", { ticker, days }, { timeout: UPSTREAM_TIMEOUT });
+  return data;
+}
+
+export async function getFinancials(ticker: string) {
+  if (!ticker) return null;
+  const { data } = await api.get<Financials>(`/financials/${ticker}`, { timeout: UPSTREAM_TIMEOUT });
   return data;
 }
 

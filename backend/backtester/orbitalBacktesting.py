@@ -164,10 +164,10 @@ class StockAnalysis:
                 try:
                     return CurrencyConverter().convert(value,'USD', self.balanceSheets[0]['reportedCurrency'])
                 except ValueError:
-                    
-                    client = genai.Client(api_key=os.getenv('GEMINI_APIKEY')) 
+
+                    client = genai.Client(api_key=os.getenv('GEMINI_APIKEY'))
                     return value * float(client.interactions.create(model="gemini-3.6-flash",
-                                        input=f"Give me the ratio to convert USD to {self.balanceSheets[0]['reportedCurrency']}. Just give me the number").output_text) 
+                                        input=f"Give me the ratio to convert USD to {self.balanceSheets[0]['reportedCurrency']}. Just give me the number").output_text)
             else:
                 return value
             

@@ -31,6 +31,9 @@ body {
   --accent: #c8f060;
   --danger: #ff6b6b;
   --text: #fff;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
 }
 
 .nav {
@@ -296,6 +299,7 @@ button:disabled {
 .booleanMetrics,
 .keyMetrics,
 .metrics,
+.financials,
 .results-news {
   border: 1px solid var(--border);
   background-color: var(--surface);
@@ -308,6 +312,7 @@ button:disabled {
 .booleanMetrics h2,
 .keyMetrics h2,
 .metrics h2,
+.financials h2,
 .results-news h2 {
   margin: 0 0 18px;
   font-size: 16px;
@@ -654,8 +659,8 @@ input[type="range"] {
   gap: 10px;
   flex-shrink: 0;
   width: 280px;
-  height: 200px;
-  padding: 20px;
+  height: 230px;
+  padding: 16px;
   border-radius: 12px;
   background-color: var(--surface-2);
   border: 1px solid var(--border);
@@ -668,18 +673,17 @@ input[type="range"] {
   border-color: var(--accent);
 }
 
-.news-card h2 {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--accent);
+.news-image {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .news-card h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
   display: -webkit-box;
@@ -688,19 +692,34 @@ input[type="range"] {
   overflow: hidden;
 }
 
-.news-summary {
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.55);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  line-clamp: 3;
-  overflow: hidden;
+/* Imageless card: bigger headline, centred block, meta right under it — no thumbnail gap. */
+.news-card--text {
+  justify-content: center;
 }
 
-.news-summary p {
-  margin: 0;
+.news-card--text h1 {
+  font-size: 18px;
+  -webkit-line-clamp: 6;
+}
+
+.news-card--text .news-meta {
+  margin-top: 8px;
+}
+
+.news-meta {
+  margin-top: auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.panel-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
 }
 
 .news-article-section::-webkit-scrollbar { /* used to hide the scroll bar*/
@@ -958,4 +977,141 @@ input[type="range"] {
 
 .login-toggle:hover {
   color: var(--accent);
+}
+
+/* ── Financials ── reuses .screener-table; only sizing and alignment differ */
+.financials-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.financials-header h2 {
+  margin: 0;
+}
+
+.financials-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.financials-tabs button,
+.financials-units button {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.financials-tabs button:hover,
+.financials-units button:hover {
+  color: var(--text);
+}
+
+.financials-tabs button.active,
+.financials-units button.active {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--surface-2);
+}
+
+.financials-scroll {
+  overflow-x: auto;
+}
+
+.financials .screener-table {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+}
+
+.financials .screener-table td {
+  padding: 12px 16px;
+  white-space: nowrap;
+}
+
+.financials .screener-table th {
+  padding: 10px 16px;
+}
+
+.financials th + th,
+.financials td + td {
+  text-align: right;
+}
+
+.financials .screener-table td:last-child {
+  width: auto;
+}
+
+.financials > p {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ── Chart ── */
+.financials-chart {
+  margin-bottom: 20px;
+}
+
+.financials-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.financials-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.financials-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.financials-plot {
+  display: block;
+  width: 100%;
+  height: 220px;
+}
+
+.financials-baseline {
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 1;
+}
+
+.financials-xaxis {
+  display: flex;
+  margin-top: 6px;
+}
+
+.financials-xaxis span {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.financials-units {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.financials-units > span {
+  margin-right: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
 }
