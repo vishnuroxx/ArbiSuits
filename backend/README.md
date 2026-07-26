@@ -34,6 +34,22 @@ inside the container, which has the keys and the right DB URL:
 docker compose exec -w / backend python -m backend.orchestrator
 ```
 
+### Daily startup
+
+```bash
+docker compose up -d                     # backend + db; data persists in the postgres_data volume
+curl.exe http://localhost:8000/health    # MUST return {"status":"ok"} instantly
+cd ../frontend && npm run dev
+```
+
+Health-check **before** touching the UI. Instant `ok` → the app is up; a hang → it's
+infrastructure, not your code, so don't debug the app. In PowerShell use `curl.exe`
+(bare `curl` is an alias for `Invoke-WebRequest`).
+
+**If `/health` hangs but `docker compose ps` shows both containers `Up`:** the app is
+fine *inside* Docker — Docker Desktop's Windows port proxy is wedged (common after a host
+reboot). Fix: `wsl --shutdown`, reopen Docker Desktop, then `docker compose up -d` again.
+
 ## 2. Tests
 
 The full suite needs a running Postgres (it creates a throwaway `arbisuits_test` DB and

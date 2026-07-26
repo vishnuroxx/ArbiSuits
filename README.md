@@ -17,31 +17,41 @@
    - 4.1 [Real-Time Ingestion Engine](#41-real-time-ingestion-engine)
    - 4.2 [Backtesting & Intrinsic Valuation Engine](#42-backtesting--intrinsic-valuation-engine)
    - 4.3 [Arbi-Score Dashboard](#43-arbi-score-dashboard)
-   - 4.4 [Portfolio Analysis](#44-portfolio-analysis)
-   - 4.5 [Predictive LLM (RAG)](#45-predictive-llm-rag)
-   - 4.6 [Discord/Telegram Bot](#46-discordtelegram-bot)
+   - 4.4 [Authentication & Access Control](#44-authentication--access-control)
 5. [Tech Stack](#5-tech-stack)
 6. [Architecture & Database Schema](#6-architecture--database-schema)
+   - 6.1 [Architecture](#61-architecture)
+   - 6.2 [Database Schema](#62-database-schema)
+   - 6.3 [Entity-Relationship Diagram](#63-entity-relationship-diagram)
+   - 6.4 [API Reference](#64-api-reference)
+   - 6.5 [Request Flow](#65-request-flow)
 7. [Testing & Quality Assurance](#7-testing--quality-assurance)
    - 7.1 [Coverage](#71-coverage)
    - 7.2 [Tooling](#72-tooling)
    - 7.3 [Running the Tests](#73-running-the-tests)
-8. [Timeline](#8-timeline)
-   - 8.1 [Milestone 1](#81-milestone-1)
-   - 8.2 [Milestone 2](#82-milestone-2)
-   - 8.3 [Milestone 3](#83-milestone-3)
-9. [Software Engineering Practices](#9-software-engineering-practices)
-10. [Conclusion](#10-conclusion)
+8. [Bugs and Fixes](#8-bugs-and-fixes)
+9. [Timeline](#9-timeline)
+   - 9.1 [Milestone 1](#91-milestone-1)
+   - 9.2 [Milestone 2](#92-milestone-2)
+   - 9.3 [Milestone 3](#93-milestone-3)
+10. [Software Engineering Practices](#10-software-engineering-practices)
+11. [Conclusion](#11-conclusion)
 
 ---
 
 ## 1. Project Overview
 
-ArbiSuits is an intelligent data pipeline and research dashboard designed to uncover mispriced, undervalued assets. 
+ArbiSuits is an intelligent data pipeline and research dashboard designed to uncover mispriced, undervalued assets.
 
-When companies experience sharp price drops driven by litigation, sanctions, regulatory disclosures, or geopolitical news, markets frequently overestimate the actual financial damage, creating exploitable mispricings that most retail investors lack the tools to identify
+When companies experience sharp price drops driven by litigation, sanctions, regulatory disclosures, or geopolitical news, markets frequently overestimate the actual financial damage. That overreaction creates exploitable mispricings that most retail investors lack the tools to identify.
 
-ArbiSuits identifies these opportunities by automatically ingesting real-time legal filings and financial news, screening for stocks in temporary distress, and valuing each candidate against its intrinsic worth using established Graham and Buffett value principles. A legal-intelligence module powered by large language models is on the roadmap (see §4.5) to read filings and explain litigation risk in plain language.
+ArbiSuits identifies these opportunities by:
+
+- automatically ingesting real-time legal filings and financial news,
+- screening for stocks in temporary distress, and
+- valuing each candidate against its intrinsic worth using established Graham and Buffett value principles.
+
+A legal-intelligence module powered by large language models is a future direction. The idea is to read filings and explain litigation risk in plain language.
 
 ---
 
@@ -57,7 +67,11 @@ Targeted Level of Achievement: Apollo 11
 
 ### Motivation
 
-A value investing approach towards securities involves painstaking manual analysis of years worth of financial news and statements to identify a small-basket of stocks that are possibly undervalued under prevailing market sentiments and conditions. Notable, many bargain opportunities arise from short-term market overreactions due to temporary situations such as legal sanctions, geo-political tensions and unfavourability from bad PR. Finding these events requires a constant and meticulous scavenge across the internet. Due to the sheer volume of information to be processed and sparsity of opportunities, value bargains are easy to overlook or wrongly assess.
+A value investing approach towards securities involves painstaking manual analysis of years worth of financial news and statements to identify a small basket of stocks that are possibly undervalued under prevailing market sentiments and conditions.
+
+Notably, many bargain opportunities arise from short-term market overreactions due to temporary situations such as legal sanctions, geo-political tensions and unfavourability from bad PR. Finding these events requires a constant and meticulous scavenge across the internet.
+
+Due to the sheer volume of information to be processed and the sparsity of opportunities, value bargains are easy to overlook or wrongly assess.
 
 ### Aim
 
@@ -65,16 +79,15 @@ ArbiSuits aims to offload the heavy lifting of information processing and quanti
 
 Beyond discovery, the platform also helps investors actively manage existing positions by identifying sell signals and monitoring portfolio-level risk.
 
-The long-term goal is not to replace investor judgement, but to give retail investors a structured research tool for identifying and understanding value bargain opportunities more quickly and consistently.
+The long-term goal is not to replace investor judgement. It is to give retail investors a structured research tool for identifying and understanding value bargain opportunities more quickly and consistently.
 
 ### User Stories
 
-Retail investors → Ordinary individual people who invest their own personal money in financial markets.
+Retail investors are ordinary individual people who invest their own personal money in financial markets.
 
 - As a retail investor, I lack the time and knowledge required to thoroughly peruse financial, legal and news records to identify opportunities and scrutinise these companies.
 
-- As a retail investor, I want to receive an alert when a stock's price drop significantly below its Earnings Power Value (EPV), so that I can identify potential buying opportunities as 
-they happen.
+- As a retail investor, I want to receive an alert when a stock's price drops significantly below its Earnings Power Value (EPV), so that I can identify potential buying opportunities as they happen.
 
 - As a retail investor, I wish to understand the prevailing sentiments and news about these potential bargain opportunities to qualitatively judge the seriousness of the event and to verify the buy signals.
 
@@ -86,7 +99,7 @@ they happen.
 
 - As a retail investor with no legal background, I want a plain-language summary of what a company's legal filing actually means, so that I can understand the real risk without reading dense court documents myself.
 
-- As a retail investor, I want to see the Arbi-Score - a clear visual showing the gap between a stock's price drop and its actual financial exposure - so that I can quickly judge whether the market has overreacted.
+- As a retail investor, I want to see the Arbi-Score, a clear visual showing the gap between a stock's price drop and its actual financial exposure, so that I can quickly judge whether the market has overreacted.
 
 - As a retail investor, I want the Arbi-Score model to be explainable so that I can be confident in the calculations and justifications.
 
@@ -94,9 +107,14 @@ they happen.
 
 ArbiSuits sits on top of a fairly old idea. Value investing, in the Graham and Buffett tradition, treats a share as a claim on a real business, and that business has an intrinsic worth you can estimate from its financials. When the market price sits well below that worth, the difference is your margin of safety: the room you have to be wrong and still not lose money.
 
-The hard part in practice is two-fold. Estimating intrinsic value takes real work, and genuine bargains are rare, so you have to look at a lot of companies to find a few worth buying. ArbiSuits attacks both ends. The screener narrows thousands of listed companies down to a handful that have sold off hard, and the valuation engine does the conservative intrinsic-value maths on each survivor.
+The hard part in practice is two-fold:
 
-The specific angle is legal and regulatory shocks. When a lawsuit, an investigation, a recall or a sanction hits the news, the share price often falls by far more than the eventual financial damage turns out to be, because fear is easier to price than a court outcome. Those over-reactions are where the bargains hide. 
+1. Estimating intrinsic value takes real work.
+2. Genuine bargains are rare, so you have to look at a lot of companies to find a few worth buying.
+
+ArbiSuits attacks both ends. The screener narrows thousands of listed companies down to a handful that have sold off hard, and the valuation engine does the conservative intrinsic-value maths on each survivor.
+
+The specific angle is legal and regulatory shocks. When a lawsuit, an investigation, a recall or a sanction hits the news, the share price often falls by far more than the eventual financial damage turns out to be, because fear is easier to price than a court outcome. Those over-reactions are where the bargains hide.
 
 ---
 
@@ -106,13 +124,16 @@ The specific angle is legal and regulatory shocks. When a lawsuit, an investigat
 
 > **Note:** ArbiSuits currently has two screeners. The event-driven engine described in this section is built but not wired into the pipeline yet. The one that actually runs is the simpler fundamentals screener in `backend/screener/experimental/screener.py`: a Yahoo Finance equity query for NYSE-listed companies with market cap above $1B, ROE above 12%, P/E at most 30, gross margin above 30% and a dividend yield above 2%, ranked by gross margin. Its output is what the orchestrator values and stores. The two answer different questions (quality versus catalyst), so a later version may combine them.
 
-This data pipeline acts as the foundational extraction engine for ArbiSuits, continuously monitoring SEC 8-K filings and financial news APIs to identify temporary market distress events. The scraper filters live data against targeted keywords and returns cleaned LLM-ready Markdown. It outputs flagged stock tickers that are potentially mispriced by the market due to geopolitical and legal reasons.
+This data pipeline acts as the foundational extraction engine for ArbiSuits. It continuously monitors SEC 8-K filings and financial news APIs to identify temporary market distress events.
+
+The scraper filters live data against targeted keywords and returns cleaned, LLM-ready Markdown. It outputs flagged stock tickers that are potentially mispriced by the market due to geopolitical and legal reasons.
 
 ![Ingestion Pipeline](./public/ingestionPipeline.drawio.png)
 
-Screening Concepts Utilised:
+The engine leans on two screening concepts.
 
 **1. Price Dislocation**
+
 ```bash
 current_price = latest close
 low_52w = min(close over 1 year)
@@ -126,18 +147,29 @@ price_screen_pass =
   OR drawdown_30d <= -min_30d_drawdown
   OR drawdown_5d <= -min_5d_drawdown
 ```
+
 This concept checks whether the stock is trading near recent lows or has sold off sharply. It is the screener's primary opportunity signal.
 
 **2. Event Trigger**
+
 ```bash
 score = min(1.0, 0.15 + 0.12 * number_of_event_records + 0.15 * number_of_sources
                        + 0.08 * number_of_strict_keywords_matched)
 ```
+
 This concept checks whether price distress is accompanied by unfavorable legal, regulatory, operational, or reputational evidence. It boosts candidates but does not replace valuation work.
 
-The two signals combine into one score, weighted 75% to price dislocation and 25% to the event trigger, and anything below 0.20 is dropped. Price is weighted more heavily because the price drop is the actual opportunity; the event evidence is there to explain why a name fell and to break ties between similarly cheap candidates. Both weights live in `screener_config.json`, so they can be retuned without touching code.
+The two signals combine into one score, weighted 75% to price dislocation and 25% to the event trigger, and anything below 0.20 is dropped.
 
-Under the hood the pipeline is fully asynchronous. It begins from a universe of up to 160 tickers (the SEC company list plus Yahoo's day-losers and most-active screeners), narrows that to at most 50 genuinely dislocated names, and only then runs the expensive SEC and news scanning. SEC requests are throttled to stay inside their fair-access limits and carry a contact email in the user agent, which the SEC requires. The first version of all this was a hard-coded scraper over ten pharmaceutical tickers; we built that to get the SEC and news plumbing working on a known set before generalising it into the universe-wide screener.
+Price is weighted more heavily because the price drop is the actual opportunity. The event evidence is there to explain why a name fell and to break ties between similarly cheap candidates. Both weights live in `screener_config.json`, so they can be retuned without touching code.
+
+Under the hood the pipeline is fully asynchronous:
+
+- It begins from a universe of up to 160 tickers (the SEC company list plus Yahoo's day-losers and most-active screeners).
+- It narrows that to at most 50 genuinely dislocated names.
+- Only then does it run the expensive SEC and news scanning.
+
+SEC requests are throttled to stay inside their fair-access limits and carry a contact email in the user agent, which the SEC requires. The first version of all this was a hard-coded scraper over ten pharmaceutical tickers. We built that to get the SEC and news plumbing working on a known set before generalising it into the universe-wide screener.
 
 The screened tickers, ranked by margin of safety, are surfaced in the dashboard's opportunity scanner:
 
@@ -147,7 +179,11 @@ The screened tickers, ranked by margin of safety, are surfaced in the dashboard'
 
 ### 4.2 Backtesting & Intrinsic Valuation Engine
 
-Once the ingestion engine flags a ticker, the valuation engine pulls that company's financial statements and works out what the business is actually worth, independent of where the market is currently pricing it. It runs a set of validation checks and produces the headline numbers retail investors care about: Earnings Power Value (EPV), Enterprise Value (EV), ROIC, OROIC and the Margin of Safety. A core requirement for us was that the model be explainable, so every figure comes back with the intermediate values and the formula that produced it, and nothing is a black box.
+Once the ingestion engine flags a ticker, the valuation engine pulls that company's financial statements and works out what the business is actually worth, independent of where the market is currently pricing it.
+
+It runs a set of validation checks and produces the headline numbers retail investors care about: Earnings Power Value (EPV), Enterprise Value (EV), ROIC, OROIC and the Margin of Safety.
+
+A core requirement for us was that the model be explainable. So every figure comes back with the intermediate values and the formula that produced it, and nothing is a black box.
 
 The engine reads five years of statements per company from Financial Modeling Prep (income statement, balance sheet, owner earnings, ratios and the company profile), then derives the metrics below. We keep the maths conservative on purpose, because the goal is a floor on value rather than an optimistic projection.
 
@@ -181,11 +217,23 @@ On top of the valuation, the engine runs six Graham-style quality gates and repo
 | Conservatively financed | debt / assets < 0.25 | low leverage survives a downturn |
 | No losses | net income ≥ 0 across 5 years | earnings are stable |
 | Share buybacks | net repurchases over 5 years | management returns capital to shareholders |
-| Sufficient earnings yield | earnings yield > 2× AAA bond yield (live from FRED) | Graham's hurdle — a stock must beat safe bonds by a wide margin |
+| Sufficient earnings yield | earnings yield > 2× AAA bond yield (live from FRED) | Graham's hurdle: a stock must beat safe bonds by a wide margin |
 
-All seven of these knobs (the tax rate, the cost of equity, the two intangible multipliers and the three ratio thresholds) are exposed to the user as sliders, so a more or a less cautious investor can re-run the whole analysis on their own assumptions. A custom-settings analysis is computed live and returned only to that user — it is never written to the database, so the screener and stored valuations always reflect the same default assumptions and stay comparable. Raw statements are cached in-process for an hour, so only the first analysis of a ticker pays the network cost and every settings tweak after that is pure maths. Logged-in users' slider positions persist across sessions (`user_settings` table), and a reset button restores the defaults.
+All seven of these knobs (the tax rate, the cost of equity, the two intangible multipliers and the three ratio thresholds) are exposed to the user as sliders, so a more or a less cautious investor can re-run the whole analysis on their own assumptions.
 
-We deliberately chose EPV over a discounted-cash-flow model. A DCF lives or dies on its terminal-growth assumption, which is exactly the kind of guesswork that gets retail investors into trouble. EPV asks a simpler and harder-to-fudge question: if this company never grows again, what are its current earnings worth? That is the right bias for a tool that hunts bargains rather than one that sells a growth story. The trade-off is that genuine high-growth companies will always look expensive here, which we are fine with, since they are not what ArbiSuits is for.
+A custom-settings analysis is computed live and returned only to that user. It is never written to the database, so the screener and stored valuations always reflect the same default assumptions and stay comparable.
+
+Raw statements are cached in-process for an hour, so only the first analysis of a ticker pays the network cost and every settings tweak after that is pure maths. Logged-in users' slider positions persist across sessions (`user_settings` table), and a reset button restores the defaults.
+
+The seven sliders, plus **Save** and **Reset to defaults**, live in a slide-in panel:
+
+![Settings panel](./public/settings_panel.png)
+
+We deliberately chose EPV over a discounted-cash-flow model.
+
+A DCF lives or dies on its terminal-growth assumption, which is exactly the kind of guesswork that gets retail investors into trouble. EPV asks a simpler and harder-to-fudge question: if this company never grows again, what are its current earnings worth?
+
+That is the right bias for a tool that hunts bargains rather than one that sells a growth story. The trade-off is that genuine high-growth companies will always look expensive here, which we are fine with, since they are not what ArbiSuits is for.
 
 View this [pdf](https://drive.google.com/file/d/17o2slqp2dkeQmchIDDFR6bdqrL4SjKaa/view) to learn about the math behind this backtester.
 
@@ -197,52 +245,101 @@ The dashboard presents the numbers from the valuation engine in a way a retail i
 
 What the dashboard is meant to show, and where each piece stands today:
 
-1. Mispricing Score / Margin of Safety — done
-2. Intrinsic Value vs Market Price (EPV vs EV) — done
-3. News feed — done; sentiment scoring planned
-4. Opportunity Scanner (screener ranked by margin of safety) — done
-5. Watchlist — planned (Milestone 3)
-6. Portfolio Value with daily P&L — planned (Milestone 3)
-7. Mispricing Score history chart — planned (Milestone 3)
-8. Alerts and triggers (feeds the Discord / Telegram bot) — planned (Milestone 3)
+| # | Capability | Status |
+|---|---|---|
+| 1 | Mispricing Score / Margin of Safety | Done |
+| 2 | Intrinsic Value vs Market Price (EPV vs EV) | Done |
+| 3 | Historical financial statements (income / balance / cash flow) with charts | Done |
+| 4 | News feed with publisher images and timestamps | Done; sentiment scoring is a future direction |
+| 5 | Opportunity Scanner (screener ranked by margin of safety) | Done |
+| 6 | Analyse-another-ticker search and instant ticker validation | Done |
+| 7 | Watchlist, portfolio value, mispricing-score history, and alerts | Future directions |
 
-The front end is a React 19 + TypeScript single-page app built with Vite. State is kept with plain React hooks; there is no Redux or similar. The seven valuation parameters are wired to sliders that re-run the analysis. After analysis, the dashboard lays out the company's metrics, quality checks and key valuation figures:
+The front end is a React 19 + TypeScript single-page app built with Vite. State is kept with plain React hooks; there is no Redux or similar.
 
-![Arbi-Score dashboard](./public/results_page.png)
+The seven valuation parameters are wired to sliders that re-run the analysis. A compact **Analyse ticker** box in the navbar (top right) lets an investor jump straight to another company without returning to the landing page.
 
-It also surfaces recent news on the company, so an investor can quickly gauge the sentiment and events behind a price move:
+After analysis, the dashboard lays out the company's stock information and the six Graham quality checks:
+
+![Arbi-Score dashboard: stock information and quality checks](./public/results_page_1.png)
+
+Below that sit the detailed metrics and the headline valuation figures (EPV, EV, ROIC, OROIC, Margin of Safety):
+
+![Arbi-Score dashboard: metrics and key values](./public/results_page_2.png)
+
+#### Financial statements
+
+Summary metrics only get you so far. Before an investor trusts a Margin of Safety number, they usually want to see the raw statements it was built from. The dashboard pulls up to ten years of financials per company (Financial Modeling Prep is the primary source, and yfinance is an automatic fallback when FMP has a gap), and lays them out in a single panel with three tabs.
+
+A toggle in the top-right switches between **Income**, **Balance Sheet** and **Cash Flow**. Every tab follows the same layout: a year-over-year chart of the headline series on top, and the full numeric table underneath. The `Auto / K / M / B` buttons rescale every figure at once, so a mega-cap and a small-cap can be read in the same units without squinting.
+
+**Income statement.** This is the profit-and-loss view: how much the company sold, and how much of that it kept. The chart plots Revenue against Net Income side by side, and the table breaks the path from one to the other into Gross Profit, Operating Income, Net Income and EPS.
+
+Reading it top to bottom tells you two things the valuation cares about. The gap between Revenue and Gross Profit is the margin story (how much it costs to make the product), and the run of Net Income across ten years is the stability story. A single loss year jumps straight out as a negative EPS bar, which is exactly what the "No losses" quality gate in §4.2 is checking for.
+
+![Financial statements: income statement](./public/financials_income.png)
+
+**Balance sheet.** This is the snapshot of what the company owns and owes on a given date. The chart shows Total Assets, Total Liabilities and Cash together, and the table adds Total Equity and Total Debt.
+
+This tab is where the leverage picture lives. Liabilities climbing faster than equity, or debt that is large relative to assets, is what trips the "Conservatively Financed" check. The Cash row is the other half of the story: a healthy cash pile is the buffer that lets a company survive the exact kind of temporary shock ArbiSuits screens for, instead of being forced into a fire sale.
+
+![Financial statements: balance sheet](./public/financials_balance_sheet.png)
+
+**Cash flow.** Accounting profit and actual cash are not the same thing, and this tab is where the difference shows up. The chart plots Operating, Investing and Financing cash flows around a zero line, so money coming in and money going out are both visible at a glance, and the table adds Free Cash Flow.
+
+Operating cash flow is the one that feeds the owner-earnings figure behind EPV, so a company whose reported profits never turn into operating cash is a red flag the summary metrics alone would hide. Negative Investing usually means the company is reinvesting in itself, and negative Financing usually means it is paying down debt or returning cash to shareholders through buybacks and dividends. Free Cash Flow at the bottom is what is genuinely left over after both.
+
+![Financial statements: cash flow](./public/financials_cash_flow.png)
+
+#### Recent news
+
+The news feed is sourced from Yahoo Finance (yfinance) for a clean, well-attributed feed. Each article renders as a card with a publisher image, headline, source and relative timestamp, so an investor can gauge sentiment and recency at a glance:
 
 ![Recent news](./public/recent_news.png)
 
-#### Reading a result: Archer Aviation
+#### Reading a result: Costamare (CMRE)
 
-To see why the explainability matters, take Archer Aviation (ACHR) from the screen above. Its Earnings Power Value comes out around $22B against an Enterprise Value of roughly $3B, and that gap is what produces the enormous margin of safety floating it to the top of the scanner. On its own that number looks like a screaming buy. The quality checks tell the other half of the story: ROIC is about -30.8%, and the "No Losses" gate fails. So the screen is doing its job by flagging a huge price-to-value gap, while the quality gates are warning that this is a pre-profit company whose earning power is far from proven. A user sees both at once and draws their own conclusion, which is the whole point. ArbiSuits surfaces the gap and the caveats together and leaves the judgement to the investor.
+To see why the explainability matters, take Costamare (CMRE) from the screens above, a global container-shipping firm.
 
----
+- Its Earnings Power Value comes out around **$7.5B** against an Enterprise Value of roughly **$2.8B**, a ~173% Margin of Safety that floats it high on the scanner.
+- Unlike a pre-profit name, its ROIC is genuinely positive (12.16%).
+- Five of the six quality gates pass, but **Conservatively Financed fails** (debt/assets 39.22% against the 25% threshold).
 
-### 4.4 Portfolio Analysis
-
-> **Status: Planned (Milestone 3).** Not yet implemented. The screening and valuation engines that will feed it are already built.
-
-Helps data-driven investors continuously monitor and evaluate their targeted assets to avoid fundamentally flawed value traps. By tracking the ongoing financial health, price movement, legal exposure, and news sentiment of portfolio holdings, ArbiSuits can highlight when an existing position no longer matches the investor's original thesis. Rather than only finding new opportunities, this feature helps investors manage positions after purchase by continuously asking whether each stock still deserves to remain in the portfolio.
+That single red flag is the point of the explainable design. Shipping is a capital-intensive, cyclical business, so a user sees the large value gap *and* the leverage caveat side by side and decides for themselves whether the balance sheet is a dealbreaker. ArbiSuits surfaces the gap and the caveats together and leaves the judgement to the investor.
 
 ---
 
-### 4.5 Predictive LLM (RAG)
+### 4.4 Authentication & Access Control
 
-> **Status: Planned (Milestone 3).** This is the project's intended AI core, but it is **not yet implemented** — The ingestion engine (§4.1) already produces the keyword-filtered, LLM-ready text this pipeline will consume, so the upstream contract is in place. We just need to chunk and embed these data and store them inside a vector database.
+ArbiSuits runs on user accounts. An investor registers, logs in, and stays signed in across visits, so their saved valuation sliders (§4.2) and, as watchlists and portfolios come online, their positions follow them from session to session.
 
-Planned as the core  intelligence module, this LangChain RAG pipeline will evaluate unstructured SEC PDFs against historical case data stored in a Pinecone vector database. By cross-referencing the raw ingestion data, the AI mathematically predicts the actual risk of distress and catalysts for recovery. This system instantly translates complex, dense threats and catalysts into concise, bullet point summaries, giving retail investors immediate clarity on a company's specific liability clauses.
+**Accounts and sessions.**
 
-![Predictive LLM RAG](./public/predictiveLLM.drawio.png)
+Register / login / logout are backed by bcrypt password hashing (per-user salt) and a zxcvbn strength gate that rejects weak passwords server-side with a human-readable reason, mirrored by a live strength meter in the UI.
 
----
+A successful login issues a JWT stored in an **httpOnly** cookie, so JavaScript can't read it even through an XSS bug. The cookie is marked Secure and SameSite in production.
 
-### 4.6 Discord/Telegram Bot
+The session persists until logout or expiry, and **logout performs server-side token revocation** (via a `tokens_valid_from` stamp on the user), so a copied cookie stops working the instant the user signs out.
 
-> **Status: Planned (Milestone 3).** Not yet implemented.
+Registration and login live in a single modal that toggles between the two modes:
 
-An automated alert system that pushes real-time notifications to users the moment market panic creates a lucrative entry point. When a company's stock drop unfairly exceeds its calculated maximum probable legal liability and breaches user-defined risk thresholds, the bot fires off a high-confidence bargain alert. This ensures retail investors never miss a fleeting legal arbitrage opportunity while away from their monitors.
+![Sign-up modal](./public/signup.png)
+
+![Login modal](./public/authentication.png)
+
+**How endpoints are gated.**
+
+Every route that touches user data or triggers a valuation depends on `get_current_user`, which validates the cookie's JWT and rejects anything unauthenticated with a `401`:
+
+| Protection | Applies to | What it does |
+|---|---|---|
+| Cookie-JWT auth (`get_current_user`) | analyse, per-user settings, ticker validation, account routes | 401 unless a valid, unrevoked session cookie is present |
+| Origin / CSRF allow-list | all mutating requests (login, register, logout, settings write) | rejects requests whose `Origin` isn't on the allow-list |
+| Rate limiting (slowapi) | auth and analysis routes | caps requests per IP (e.g. login 10/min, register 5/min) to blunt brute-force and abuse |
+| Input validation (Pydantic) | every request body and path param | ticker regex + numeric bounds return `422` before any handler runs |
+| Security headers + hidden docs | every response / production | `X-Content-Type-Options`, `Referrer-Policy`, HSTS in prod; OpenAPI docs disabled in production |
+
+The engineering rationale behind these choices is in §10.
 
 ---
 
@@ -257,8 +354,8 @@ An automated alert system that pushes real-time notifications to users the momen
 | Databases | PostgreSQL | Implemented |
 | Infrastructure | Docker, Docker Compose | Implemented |
 | CI | GitHub Actions (backend and frontend jobs on every push and PR) | Implemented |
-| AI & LLM | LangChain, OpenAI API, vector database | Planned (M3) |
-| Caching / scale-out | Redis | Planned (currently an in-process TTL cache) |
+| AI & LLM | LangChain, OpenAI API, vector database | Future direction |
+| Caching / scale-out | Redis | Future direction (currently an in-process TTL cache) |
 | Deployment | Vercel (frontend), Render (backend + Postgres + cron orchestrator) | Planned |
 
 ### Getting started
@@ -267,7 +364,7 @@ Prerequisites: Docker Desktop (running) and Node 20+. The backend and database r
 entirely in Docker, so no local Python setup is needed.
 
 ```bash
-# 1. Secrets — copy the examples and fill in the keys.
+# 1. Secrets. Copy the examples and fill in the keys.
 #    backend/.env  needs FMP_APIKEY, FRED_APIKEY, JWT_SECRET (>=32 chars)
 #    frontend/.env needs VITE_API_URL=http://localhost:8000
 cp backend/.env.example backend/.env
@@ -276,7 +373,7 @@ cp frontend/.env.example frontend/.env
 # 2. Start Postgres + backend (dev mode auto-runs the Alembic migrations). API on :8000.
 docker compose -f backend/docker-compose.yml up --build -d
 
-# 3. Populate the database — screener -> valuation -> Postgres.
+# 3. Populate the database (screener -> valuation -> Postgres).
 #    One-off and slow (a few minutes: it values a few hundred stocks). Run it in the
 #    backend container, which already has the keys and the right DB connection.
 docker compose -f backend/docker-compose.yml exec -w / backend python -m backend.orchestrator
@@ -293,11 +390,20 @@ orchestrator just valued.
 
 ## 6. Architecture & Database Schema
 
+### 6.1 Architecture
+
 ![Architecture](./public/architecture.png)
 
-### Database Schema
+The system is split in two halves.
 
-The valuation output is normalised across four metric tables — all keyed by `ticker_id` and `valuation_date` — plus a `users` table for authentication and a `user_settings` table for each user's saved valuation preferences. The schema is managed with Alembic migrations.
+- An **offline pipeline** does the heavy lifting. The screener, valuation engine and orchestrator talk to four external data providers and chew through five years of statements per company, then write finished numbers into PostgreSQL.
+- An **online API** just reads those numbers back.
+
+The payoff is that the dashboard stays fast, and a provider being slow or rate-limiting us never turns into a slow page.
+
+### 6.2 Database Schema
+
+The valuation output is normalised across four metric tables (all keyed by `ticker_id` and `valuation_date`), plus a `users` table for authentication and a `user_settings` table for each user's saved valuation preferences. The schema is managed with Alembic migrations.
 
 #### `users`
 
@@ -309,8 +415,9 @@ The valuation output is normalised across four metric tables — all keyed by `t
 | `username` | text, nullable |
 | `created_at` | date, default now |
 | `updated_at` | timestamptz, auto-updates |
+| `tokens_valid_from` | timestamptz, nullable. Sessions issued before this instant are rejected (logout bumps it). |
 
-#### `user_settings` — a user's saved valuation sliders (one row per user)
+#### `user_settings` (a user's saved valuation sliders, one row per user)
 
 | Column | Type / Notes |
 |---|---|
@@ -324,7 +431,7 @@ The valuation output is normalised across four metric tables — all keyed by `t
 | `debt_to_assets_ratio` | numeric |
 | `updated_at` | timestamptz, default now |
 
-#### `key_metrics` — headline valuation results
+#### `key_metrics` (headline valuation results)
 
 | Column | Type / Notes |
 |---|---|
@@ -335,34 +442,21 @@ The valuation output is normalised across four metric tables — all keyed by `t
 | `roic` | numeric |
 | `oroic` | numeric |
 | `margin_of_safety` | numeric |
-| `notes` | JSONB, nullable |
 
-#### `overall_metrics` — detailed financial line items
+#### `overall_metrics` (supplementary valuation figures)
 
 | Column | Type / Notes |
 |---|---|
-| `ticker_id` | text |
-| `valuation_date` | date |
-| `current_market_cap` | numeric |
-| `roic` | numeric |
-| `invested_capital` | numeric |
-| `estimated_intangibles` | numeric |
-| `average_interest_expense` | numeric |
-| `average_ebit` | numeric |
-| `average_debt` | numeric |
-| `prevailing_debt` | numeric |
-| `adjusted_assets` | numeric |
-| `total_liabilities` | numeric |
-| `prevailing_equity` | numeric |
-| `prevailing_cash` | numeric |
-| `net_ppe` | numeric |
-| `net_working_capital` | numeric |
-| `owners_earnings` | numeric |
-| `maintenance_capex` | numeric |
+| `ticker_id` | text, primary key |
+| `valuation_date` | date, primary key |
 | `estimated_reproduction_value` | numeric |
-| `market_value` | numeric |
+| `estimated_intangibles` | numeric |
+| `average_gross_margins` | numeric |
+| `return_on_equity` | numeric |
+| `average_eps_growth` | numeric |
+| `average_dividend_yield` | numeric |
 
-#### `boolean_metrics` — Graham quality checks
+#### `boolean_metrics` (Graham quality checks)
 
 | Column | Type / Notes |
 |---|---|
@@ -385,135 +479,191 @@ The valuation output is normalised across four metric tables — all keyed by `t
 
 | Column | Type / Notes |
 |---|---|
-| `ticker_id` | text |
-| `valuation_date` | date |
+| `ticker_id` | text, primary key |
+| `valuation_date` | date, primary key |
 | `company_name` | text |
 | `description` | text |
 | `sector` | text |
+| `is_screener` | boolean, default true. Flags rows that belong in the opportunity scanner (custom-settings analyses are never stored). |
 
-### Database Schema (Planned — Milestone 3)
+### 6.3 Entity-Relationship Diagram
 
-The Milestone 3 features (persisted news with sentiment, watchlists, portfolio tracking, and the alert bot) need a handful of new tables. The design keeps to the same conventions as the implemented schema: surrogate keys, foreign keys back to `users` and to a stock identified by its ticker, and timestamps on anything that changes. News is currently only cached in memory; the `news` table is what we will persist to once sentiment scoring and AI summaries come online.
+A `users` row owns exactly one `user_settings` row. The four metric tables together make up one logical valuation, split across tables and joined on the shared `(ticker_id, valuation_date)` key.
 
-#### `news`
+```mermaid
+erDiagram
+    users ||--o| user_settings : "owns"
+    key_metrics ||--|| overall_metrics : "same valuation"
+    key_metrics ||--|| boolean_metrics : "same valuation"
+    key_metrics ||--|| qualitative_metrics : "same valuation"
 
-| Column | Type / Notes |
-|---|---|
-| `id` | bigint, primary key |
-| `ticker_id` | text, the company the article is about, indexed |
-| `headline` | text |
-| `summary` | text |
-| `source` | text, e.g. Reuters, Bloomberg |
-| `url` | text, unique |
-| `image_url` | text, nullable |
-| `published_at` | timestamptz, indexed |
-| `sentiment_score` | numeric, nullable, -1.0 (bearish) to 1.0 (bullish) |
-| `sentiment_label` | text, nullable, e.g. negative / neutral / positive |
-| `ai_summary` | text, nullable, plain-language summary from the LLM module |
-| `created_at` | timestamptz, default now |
+    users {
+        uuid id PK
+        text email UK
+        text password_hash
+        text username
+        date created_at
+        timestamptz updated_at
+        timestamptz tokens_valid_from
+    }
+    user_settings {
+        uuid user_id PK, FK
+        numeric tax_rate
+        numeric cost_of_equity
+        numeric rnd_multiplier
+        numeric sga_multiplier
+        numeric current_ratio_sensitivity
+        numeric pe_ratio_sensitivity
+        numeric debt_to_assets_ratio
+        timestamptz updated_at
+    }
+    key_metrics {
+        text ticker_id PK
+        date valuation_date PK
+        numeric epv
+        numeric ev
+        numeric roic
+        numeric oroic
+        numeric margin_of_safety
+    }
+    overall_metrics {
+        text ticker_id PK
+        date valuation_date PK
+        numeric estimated_reproduction_value
+        numeric estimated_intangibles
+        numeric average_gross_margins
+        numeric return_on_equity
+        numeric average_eps_growth
+        numeric average_dividend_yield
+    }
+    boolean_metrics {
+        text ticker_id PK
+        date valuation_date PK
+        boolean sufficient_current_ratio
+        boolean reasonable_price_to_earnings_ratio
+        boolean conservatively_financed
+        boolean no_losses
+        boolean share_buy_backs
+        boolean sufficient_earnings_yield
+    }
+    qualitative_metrics {
+        text ticker_id PK
+        date valuation_date PK
+        text company_name
+        text description
+        text sector
+        boolean is_screener
+    }
+```
 
-#### `watchlist`
+> The `_value` companion columns on `boolean_metrics` (which store the number behind each pass/fail verdict) are omitted from the diagram for readability; they are listed in full in §6.2.
 
-| Column | Type / Notes |
-|---|---|
-| `id` | bigint, primary key |
-| `user_id` | UUID, references `users(id)` on delete cascade |
-| `ticker_id` | text |
-| `note` | text, nullable, the user's own reminder |
-| `added_at` | timestamptz, default now |
+### 6.4 API Reference
 
-Unique on (`user_id`, `ticker_id`) so the same stock can't be added twice.
+Every endpoint the front end talks to. Auth column: **cookie** requires a valid session cookie (`get_current_user`), **origin** enforces the CSRF / origin allow-list, and **public** is open.
 
-#### `portfolio`
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/analyseTicker` | cookie | Default settings return a cached DB read; custom settings run a live valuation that is never stored. |
+| `GET` | `/validateTicker/{ticker}` | cookie | Cheap existence check that rejects fake symbols before the expensive valuation (fails open). |
+| `GET` | `/financials/{ticker}` | cookie | Up to ten years of income / balance-sheet / cash-flow statements (FMP primary, yfinance fallback, cached). |
+| `POST` | `/companyNews` | origin | Recent, newest-first company news from yfinance. |
+| `GET` | `/getScreenerData` | public | Screener rows (`is_screener` only), ranked by margin of safety. |
+| `GET` | `/settings` | cookie | Read the user's saved valuation sliders. |
+| `PUT` | `/settings` | origin | Save the user's valuation sliders. |
+| `POST` | `/auth/register` | origin | Create an account (bcrypt + zxcvbn gate). |
+| `POST` | `/auth/login` | origin | Issue a JWT cookie. |
+| `POST` | `/auth/logout` | origin | Revoke the session server-side (`tokens_valid_from`). |
+| `GET` | `/auth/me` | cookie | Return the current signed-in user. |
+| `GET` | `/health` | public | Database reachability check for uptime monitoring. |
 
-| Column | Type / Notes |
-|---|---|
-| `id` | bigint, primary key |
-| `user_id` | UUID, references `users(id)` on delete cascade |
-| `ticker_id` | text |
-| `shares` | numeric |
-| `average_cost` | numeric, cost basis per share |
-| `purchase_date` | date |
-| `category` | text, e.g. Commercial, Metals, Index, Technology |
-| `created_at` | timestamptz, default now |
+### 6.5 Request Flow
 
-#### `portfolio_evaluations`
+The offline job and the online request path never block each other. The orchestrator writes valuation rows on its own schedule, and a user's request only ever reads pre-computed numbers back.
 
-A row is written every time a holding is re-checked, so we keep a history of how the thesis on a position has held up instead of overwriting it.
+```mermaid
+sequenceDiagram
+    actor U as Investor
+    participant FE as React SPA
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant EXT as FMP / yfinance / FRED
 
-| Column | Type / Notes |
-|---|---|
-| `id` | bigint, primary key |
-| `portfolio_id` | bigint, references `portfolio(id)` on delete cascade |
-| `evaluated_at` | timestamptz, default now |
-| `epv_at_purchase` | numeric |
-| `current_epv` | numeric |
-| `margin_of_safety_now` | numeric |
-| `price_at_purchase` | numeric |
-| `current_price` | numeric |
-| `assessment` | text, one of hold / sell / add |
-| `reasoning` | text, the explanation shown to the user |
+    Note over EXT,DB: Offline (orchestrator, scheduled)
+    EXT->>API: statements, prices, yields
+    API->>DB: write valuation rows
 
-#### `alerts`
-
-Drives the Discord / Telegram bot. Each row is one rule a user has set on one stock.
-
-| Column | Type / Notes |
-|---|---|
-| `id` | bigint, primary key |
-| `user_id` | UUID, references `users(id)` on delete cascade |
-| `ticker_id` | text |
-| `trigger_type` | text, e.g. price_below_epv / margin_of_safety / event |
-| `threshold` | numeric, the level that fires the alert |
-| `channel` | text, discord or telegram |
-| `destination` | text, the chat or webhook id to deliver to |
-| `is_active` | boolean, default true |
-| `last_fired_at` | timestamptz, nullable, used to avoid spamming |
-| `created_at` | timestamptz, default now |
+    Note over U,DB: Online (per request, fast)
+    U->>FE: analyse TICKER
+    FE->>API: POST /analyseTicker (cookie)
+    API->>DB: read pre-computed rows
+    DB-->>API: metrics
+    API-->>FE: JSON
+    FE-->>U: rendered dashboard
+```
 
 ---
 
 ## 7. Testing & Quality Assurance
 
-ArbiSuits has **87 automated tests** (46 backend, 41 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The suite is lean by design: it covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
+ArbiSuits has **128 automated tests** (67 backend, 61 frontend) spanning unit, component and integration levels, and all of them run in CI on every push and pull request (`.github/workflows/ci.yml`). The count has grown from 87 as the settings, financials, news, ticker-search and validation features landed.
+
+The suite is lean by design. It covers the parts that would hurt if they broke (authentication, the valuation maths, the screener, deploy-critical config) and lets trivial display code be covered indirectly. Every external API is stubbed, so the suite is fast and deterministic. The full test-by-test list, with what each test checks and how, lives in [TESTS.md](./TESTS.md).
 
 ### 7.1 Coverage
 
 | Layer | Where | What it covers |
 |---|---|---|
 | Unit (backend) | `backend/tests/test_auth_unit.py` | password hashing (round-trip, salting, 72-byte truncation), safe user serialization, JWT cookie issue/decode, the origin / CSRF check |
-| Unit (backend) | `backend/tests/test_backtester_unit.py` | the valuation engine's pure maths and missing-data guards — no division-by-zero on empty statements, zero-debt WACC, fail-soft on insufficient fundamentals |
-| Unit (backend) | `backend/tests/test_config_unit.py` | deploy-critical Settings validation — Render-style database-URL rewriting, production refusing a weak JWT secret |
-| Unit (backend) | `backend/tests/test_news_unit.py` | preferred-share ticker normalization for news lookups (CMRE-PB → CMRE) |
-| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow, input validation, password-strength rejection, email normalization, screener ranking & exclusion, analyse cache-hit / cache-miss / auth, custom-settings live analysis (ephemeral, bounds-checked), the per-user settings endpoints, the news endpoint and origin check |
-| Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts`, `passwordStrength.test.ts` | every API-client call (endpoint + payload + return), the currency / percentage / number formatters, and the password-strength meter that gates registration |
-| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx`, `SettingsPanel.test.tsx` | screener search, filtering, empty state, selection, per-row loading state and on-mount fetch; login-panel mode toggle, login/register submit, password reveal and error display; settings sliders and reset-to-defaults |
+| Unit (backend) | `backend/tests/test_backtester_unit.py` | the valuation engine's pure maths and missing-data guards: no division-by-zero on empty statements, zero-debt WACC, fail-soft on insufficient fundamentals |
+| Unit (backend) | `backend/tests/test_config_unit.py` | deploy-critical Settings validation: Render-style database-URL rewriting, production refusing a weak JWT secret |
+| Unit (backend) | `backend/tests/test_news_unit.py` | yfinance news shaping: preferred-share normalization (CMRE-PB to CMRE), nested-payload flattening, junk/no-title drop, newest-first ordering, fail-soft on provider error |
+| Integration (backend) | `backend/tests/test_api.py` | health + security headers, the full register → me → logout flow (incl. server-side token revocation), input validation, password-strength rejection, email normalization, screener ranking & exclusion, analyse cache-hit / cache-miss / auth, custom-settings live analysis (ephemeral, bounds-checked), the per-user settings endpoints, ticker validation (`/validateTicker`, incl. fail-open), the news endpoint and origin check |
+| Unit (frontend) | `src/__tests__/api.test.ts`, `format.test.ts`, `passwordStrength.test.ts` | every API-client call (endpoint + payload + return), the currency / percentage / number / relative-time formatters, and the password-strength meter that gates registration |
+| Component (frontend) | `src/__tests__/Screener.test.tsx`, `LoginPanel.test.tsx`, `SettingsPanel.test.tsx`, `NavBar.test.tsx`, `NewsCard.test.tsx`, `Toast.test.tsx`, `financialsChart.test.ts` | screener search/filter/empty/selection; login mode toggle, submit, password reveal, error display; settings sliders + reset; navbar ticker search (submit, uppercase, lock-while-loading); news card (headline, source · time, image-optional); toast lifecycle (fire, auto-expire, dismiss, stack); financials chart series mapping |
 
 ### 7.2 Tooling
 
-- **Backend** — pytest, pytest-asyncio, and httpx (driving the app in-process via `ASGITransport`). Integration tests run against a disposable `arbisuits_test` PostgreSQL database, created and migrated with the project's real Alembic migrations so the schema matches production. Tables are truncated between tests, the rate limiter is disabled, and the FMP / yfinance / FRED calls are stubbed.
-- **Frontend** — Vitest with React Testing Library and a jsdom environment; `axios` and the API client are mocked so component tests exercise behaviour, not the network.
+- **Backend.** pytest, pytest-asyncio, and httpx (driving the app in-process via `ASGITransport`). Integration tests run against a disposable `arbisuits_test` PostgreSQL database, created and migrated with the project's real Alembic migrations so the schema matches production. Tables are truncated between tests, the rate limiter is disabled, and the FMP / yfinance / FRED calls are stubbed.
+- **Frontend.** Vitest with React Testing Library and a jsdom environment. `axios` and the API client are mocked so component tests exercise behaviour, not the network.
 
 ### 7.3 Running the Tests
 
 ```bash
-# Backend — 46 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
+# Backend: 67 tests (creates/migrates arbisuits_test automatically; needs Postgres running)
 python -m pytest backend/tests
 
-# Backend — unit tests only, no database required
+# Backend: unit tests only, no database required
 python -m pytest backend/tests/test_auth_unit.py backend/tests/test_backtester_unit.py backend/tests/test_config_unit.py backend/tests/test_news_unit.py
 
-# Frontend — 41 tests
+# Frontend: 61 tests
 cd frontend && npm run test
 ```
 
-CI runs both suites automatically: the backend job spins up a Postgres service container, smoke-imports every worker module (orchestrator, backtester, screener) to catch import-time crashes, then runs pytest; the frontend job runs the TypeScript build and vitest.
+CI runs both suites automatically. The backend job spins up a Postgres service container, smoke-imports every worker module (orchestrator, backtester, screener) to catch import-time crashes, then runs pytest. The frontend job runs the TypeScript build and vitest.
 
 ---
 
-## 8. Timeline
+## 8. Bugs and Fixes
 
-### 8.1 Milestone 1 — Technical Proof of Concept ✅ Completed
+Notable bugs found and fixed while building out the system. Each was traced to its root cause and fixed at the shared choke point rather than patched per-caller, so a sibling caller couldn't stay broken. The full narrative is in [MILESTONE3.md](./MILESTONE3.md) §3.
+
+| Symptom | Root cause | Fix |
+|---|---|---|
+| Screener never updated after analysing a stock | rows were stored with `is_screener = false`, so the scanner query excluded them | store screener analyses with the flag set; backfill existing rows |
+| Analysis interrupted / wrong result when switching tickers quickly | a stale closure captured the old `ticker`, so a slow response overwrote a newer one | guard every async response with a `latestTicker` ref before applying it |
+| Financials / news spun forever ("no data" then nothing) | axios had **no timeout** (default ∞), so any upstream stall hung the request indefinitely; `null` also meant both "loading" and "empty" | 20s cap on provider-backed fetches + a tri-state loading model (`loading` / `empty` / `data`) so the empty message never shows mid-load |
+| News section empty for many valid stocks | an over-aggressive 30-day filter discarded real, older articles from thinly-covered names | drop the day window; the feed is already the most-recent set, and the relative-time label conveys age |
+| Navbar grew vertically mid-analysis | the analyse button's height was content-driven, so a spinner (taller than text) resized the bar | fixed-height flex button, so swapping text ↔ spinner can't move layout |
+| Injection / absurd valuation inputs | settings were unbounded and the ticker was a raw string | Pydantic `Field(ge/le)` bounds + a ticker regex return `422` before any handler runs (also kills a WACC=0 `ZeroDivisionError`) |
+| FMP refusals surfaced as opaque `500`s | provider errors weren't mapped to a response | a typed `ProviderError` returns `503` with a readable message |
+| Whole app "frozen" on day 2 after a reboot | **not our code**: Docker Desktop's Windows port proxy wedged; the app was healthy inside the container | operational fix (`wsl --shutdown` + restart Docker); the health-check-first triage habit is now documented in [backend/README.md](./backend/README.md) |
+
+---
+
+## 9. Timeline
+
+### 9.1 Milestone 1: Technical Proof of Concept ✅ Completed
 
 Goal: prove the core idea end to end, that we can pull the right data and put a price-distressed, legally-flagged shortlist in front of a user.
 
@@ -524,7 +674,7 @@ Delivered:
 
 How we knew it was done: running the pipeline over a live universe produced a non-trivial shortlist of distressed, news-corroborated tickers, and the front end could request and display data for any of them.
 
-### 8.2 Milestone 2 — Prototype ✅ Completed
+### 9.2 Milestone 2: Prototype ✅ Completed
 
 Goal: turn the raw shortlist into something an investor can act on, with real valuations, a dashboard, and accounts.
 
@@ -536,51 +686,89 @@ Delivered:
 - User accounts with register / login / logout, backed by bcrypt password hashing and JWT cookies.
 - A refined dashboard UIUX that is user-friendly and easy to navigate.
 
-Rooms for improvement:
-- The backtester provides erroneous/extremet valuations like a margin-of-safety of 500%. Although this is remotely possibl, it is more likely that some erroneous calculation is corrupting the values. More comprehensive testing is required along with manual verification to improve quality of backtester.
-- The screener regularly proposes stocks that fail basic graham/buffett style quality checks. We need to experiement with other screener strategies and compare the results to find one more suitable.
-- Collectively, we need to invest more time in experimenting different approaches.
+Rooms for improvement we noted at the time:
 
+- The backtester provided erroneous or extreme valuations like a margin-of-safety of 500%. Although this is remotely possible, it is more likely that some erroneous calculation is corrupting the values. More comprehensive testing is required along with manual verification to improve quality of the backtester.
+- The screener regularly proposes stocks that fail basic Graham/Buffett style quality checks. We need to experiment with other screener strategies and compare the results to find one more suitable.
+- Collectively, we need to invest more time in experimenting with different approaches.
 
-### 8.3 Milestone 3 — Extension 🔭 Planned
+### 9.3 Milestone 3: Extension ✅ Completed
 
-Goal: Improve the current backtester and screener implementation. Deploy workable application. Add AI powered qualitative analysis to assist in generating stock contexts and settings parameters based on prevailing industry/company contexts. Experiment with different formulas for backtester and screener metrics to maximise "buy" postives.
+Goal: extend the system with useful features, harden it with system/user testing, and document it to a production standard.
 
-Planned:
+**Delivered** (30 commits, +4,985 / −863 lines across 75 files; the full write-up is in [MILESTONE3.md](./MILESTONE3.md)):
 
-- A Predictive LLM (RAG) module that chunks and embeds the ingestion text into a vector database, then uses a retrieval-augmented LangChain pipeline to pull the relevant liability clauses out of a filing and estimate a maximum probable fine (§4.5).
-- A Discord / Telegram notification bot, driven by the `alerts` table, that fires when a user's margin-of-safety or price threshold is crossed (§4.6).
-- A backtesting pass that replays the Arbi-Score against historical  events to confirm the signal would have flagged known over-reactions before they recovered.
+- **Financial statements panel.** Up to ten years of income, balance-sheet and cash-flow statements (FMP primary, yfinance fallback, cached), with per-statement charts and unit scaling (§4.3).
+- **Settings panel, fully wired.** Per-user valuation sliders persisted to `user_settings`, custom-settings analysis computed live and kept **ephemeral** (never pollutes the shared screener), one-click reset, and `Field(ge/le)` bounds that reject injection/absurd inputs (§4.2).
+- **News revamp.** Provider moved from Finnhub to yfinance; redesigned cards (image · headline · `source · relative-time`), newest-first, fail-soft (§4.3).
+- **Analyse-another-ticker search** in the navbar plus **instant ticker validation** (`/validateTicker`, fail-open) that rejects fake symbols before the expensive valuation.
+- **Authentication hardened.** Server-side token revocation on logout, on top of the bcrypt + JWT-cookie + zxcvbn + rate-limit + origin-check stack (§4.4).
+- **Backtester & performance optimisation.** Valuation-engine redesign and correctness fixes; all blocking provider work moved off the async event loop (`asyncio.to_thread`); five in-process caching layers (raw statements, FRED yield, financials, news, ticker-existence) so provider usage is about one fetch per ticker per hour.
+- **Reusable toast system** and consistent loading states across news and financials.
+- **Wider screener coverage** across more exchanges, with a `failed_tickers` tally for symbols the valuation can't price.
+- **System/user testing.** Suite grown from 87 to 128 with CI kept green throughout (§7), and a documented bug-fix record (§8).
+
+**Future directions** (beyond the current build):
+
+- an LLM legal-intelligence module (chunk/embed the ingestion text into a vector store and summarise filing risk),
+- a Discord/Telegram alert bot,
+- portfolio tracking and watchlists (the portfolio schema and API are drafted in [PORTFOLIO.md](./PORTFOLIO.md)),
+- a production deployment to Vercel + Render.
 
 ---
 
-## 9. Software Engineering Practices
+## 10. Software Engineering Practices
 
 This section walks through how the project was actually built, stage by stage, and the evidence behind each.
 
 ### Requirements
 
-We started from the user stories in 3.3 rather than a feature wishlist. Each story is written from the point of view of a retail investor with a specific frustration. One requirement we set early and have stuck to is that ArbiSuits is a research tool, not an advisor: it explains and ranks, it never tells anyone to buy or sell, and it never places a trade. We also focused heavily on explainability and grounded each decision we made.
+We started from the user stories in 3.3 rather than a feature wishlist. Each story is written from the point of view of a retail investor with a specific frustration.
+
+One requirement we set early and have stuck to is that ArbiSuits is a research tool, not an advisor: it explains and ranks, it never tells anyone to buy or sell, and it never places a trade. We also focused heavily on explainability and grounded each decision we made.
 
 ### Design
 
-The big architectural decision was to split the system into an offline pipeline that does the heavy lifting annalysis and online APIs that just collects data. The screener, valuation engine and orchestrator talk to four external data providers and chew through five years of statements per company. So the pipeline writes finished numbers into PostgreSQL and the API reads them back. The dashboard stays fast, and a provider being slow or rate-limiting us never turns into a slow page. The three diagrams in `public/` (the ingestion pipeline, the RAG flow, and the overall architecture) are the design we worked from.
+The big architectural decision was to split the system into an offline pipeline that does the heavy-lifting analysis and online APIs that just collect data.
+
+The screener, valuation engine and orchestrator talk to four external data providers and chew through five years of statements per company. So the pipeline writes finished numbers into PostgreSQL and the API reads them back. The dashboard stays fast, and a provider being slow or rate-limiting us never turns into a slow page. The diagrams in `public/` (the ingestion pipeline and the overall architecture) are the design we worked from.
 
 ### Implementation
 
-The backend is organised so each capability is its own package: `screener`, `scraper`, `backtester`, `news`, `handlers`, `api`, `models`, `database`, tied together by a thin `orchestrator`. Configuration lives in one place, a Pydantic settings object reading from `.env`, and the same `ENVIRONMENT` flag switches development and production behaviour. The order we built things in was deliberate: the ten-ticker scraper proof of concept came before the general screener, the screener-to-database path was working before the valuation engine was plugged in, and authentication went on last, once the product underneath it was solid.
+The backend is organised so each capability is its own package: `screener`, `scraper`, `backtester`, `news`, `handlers`, `api`, `models`, `database`, tied together by a thin `orchestrator`.
+
+Configuration lives in one place, a Pydantic settings object reading from `.env`, and the same `ENVIRONMENT` flag switches development and production behaviour.
+
+The order we built things in was deliberate:
+
+- the ten-ticker scraper proof of concept came before the general screener,
+- the screener-to-database path was working before the valuation engine was plugged in,
+- and authentication went on last, once the product underneath it was solid.
 
 ### Version control and collaboration
 
-We worked on GitHub with a pull-request flow rather than pushing straight to main. The history has 62 commits between the two of us, with feature work happening on branches (`vishnuBranch`, `vishnuSecondBranch`) and merged through 13 reviewed pull requests. The commit messages map to real units of work, like adding the screener and orchestrator, the backend authorisation, hiding the API schema in production, and the dev/prod switch, so the history reads as a record of how the project actually grew. We additionally used Linear to track progress and craft tickets.
+We worked on GitHub with a pull-request flow rather than pushing straight to main. The history has 106 commits between the two of us, with feature work happening on branches and merged through 26 reviewed pull requests.
+
+The commit messages map to real units of work (the screener and orchestrator, backend authorisation and token revocation, the settings and financials features, the news provider swap, hiding the API schema in production, the dev/prod switch), so the history reads as a record of how the project actually grew. We additionally used Linear to track progress and craft tickets.
 
 ### Testing and quality
 
-Quality rests on three layers. The static safety nets run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend. On top of that sits the automated test suite described in §7: 87 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md). The third layer is continuous integration. A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel. We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.
+Quality rests on three layers.
+
+1. **Static safety nets** run on every build: TypeScript type-checking in the front end, ESLint, and Pydantic validating every request and response on the backend.
+2. **The automated test suite** described in §7: 128 tests spanning unit, component and integration levels, covering authentication, the valuation maths, the screener, the news/financials/settings features and deploy-critical configuration, with all external APIs stubbed so the suite is fast and deterministic. Each test is catalogued in [TESTS.md](./TESTS.md).
+3. **Continuous integration.** A GitHub Actions workflow runs on every push and pull request to `main`: the backend job brings up a Postgres service container, smoke-imports the worker modules to catch import-time crashes, and runs the full pytest suite against a schema built by the real Alembic migrations, while the frontend job runs the TypeScript build and vitest in parallel.
+
+We still test the full data pipeline manually end to end, since it depends on live third-party data that isn't meaningful to assert against. The remaining gaps are a browser end-to-end test and line-coverage reporting.
 
 ### Security
 
-Authentication was treated as something to get right rather than bolt on. Passwords are hashed with bcrypt and a per-user salt, and new passwords must clear a zxcvbn strength check — weak choices are rejected server-side with a human-readable reason, mirrored by a live strength meter in the UI. Sessions are JWTs kept in an httponly cookie, so JavaScript can't read the token even if a cross-site scripting bug slipped through, and the cookie is marked Secure and SameSite in production. Login compares against a dummy hash when the email doesn't exist, so an attacker can't tell registered emails apart by timing. On top of that the auth routes are rate-limited, the API checks the request origin against an allow-list, sets the usual security headers, and hides its OpenAPI docs in production. Secrets live in a git-ignored `.env`, with an `.env.example` documenting the keys.
+Authentication (the user-facing mechanics are in §4.4) was treated as something to get right rather than bolt on. Two details worth calling out beyond that section:
+
+- login compares against a dummy bcrypt hash when the email doesn't exist, so an attacker can't tell registered emails apart by response timing;
+- secrets live in a git-ignored `.env`, with an `.env.example` documenting the keys so a fresh checkout knows exactly what it needs.
+
+Everything else (bcrypt + salt, the zxcvbn gate, httpOnly/Secure/SameSite cookies, server-side token revocation, rate limits, the origin allow-list, security headers, and hidden production docs) is covered in §4.4.
 
 ### DevOps and deployment
 
@@ -588,6 +776,6 @@ A Dockerfile and docker-compose bring up PostgreSQL and the backend together, an
 
 ---
 
-## 10. Conclusion
+## 11. Conclusion
 
-ArbiSuits is an Apollo 11 targeted NUS Orbital project exploring the intersection of financial analysis, news investigation and AI-assisted research. By combining filing ingestion, conservative intrinsic valuation, and a focused investment dashboard. Our project aims to make arbitrage research more accessible to retail investors.
+ArbiSuits is an Apollo 11 targeted NUS Orbital project exploring the intersection of financial analysis, news investigation and AI-assisted research. By combining filing ingestion, conservative intrinsic valuation, and a focused investment dashboard, our project aims to make arbitrage research more accessible to retail investors.
