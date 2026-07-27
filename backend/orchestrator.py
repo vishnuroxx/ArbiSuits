@@ -13,7 +13,7 @@ async def orchestrator() -> None:
     print("Running Orchestrator...Please wait...")
     tickers : list = await screen_stocks() 
     print("Screener Complete. Running Backtester...")
-    for ticker in tickers[::5]: # for testing purposes 
+    for ticker in tickers: # for testing purposes 
         await analyseAndStore(ticker, True)  # wait for each ticker to be stores. Potential to make it concurrent.
       
 if __name__ == "__main__":
