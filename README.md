@@ -188,25 +188,36 @@ A core requirement for us was that the model be explainable. So every figure com
 The engine reads five years of statements per company from Financial Modeling Prep (income statement, balance sheet, owner earnings, ratios and the company profile), then derives the metrics below. We keep the maths conservative on purpose, because the goal is a floor on value rather than an optimistic projection.
 
 ```bash
-# cost of capital
-interest_rate = average_interest_expense / average_debt
-WACC = (E / (E + D)) * cost_of_equity
-     + (D / (E + D)) * interest_rate * (1 - tax_rate)
-
-# the core valuation
-EPV              = owners_earnings / WACC                 # value of current earnings, no growth assumed
-EV               = market_cap + prevailing_debt - prevailing_cash
-invested_capital = prevailing_equity + prevailing_debt - prevailing_cash
-OROIC            = (owners_earnings * (1 - tax_rate)) / invested_capital
-margin_of_safety = (EPV - EV) / EPV * 100                 # the headline Arbi-Score gap, in %
+# owner earnings are published quarterly, so annualise before they enter the maths
+owners_earnings = 4 * average(quarterly_owner_earnings)
 
 # conservative balance-sheet adjustments (Graham / Greenwald style)
 adjusted_assets       = total_assets - 0.20 * accounts_receivable - goodwill
                       - (payables + accrued_expenses + deferred_revenue)
 estimated_intangibles = average(R&D) * RND_multiplier + average(SG&A) * SGA_multiplier
+reproduction_value    = adjusted_assets + estimated_intangibles   # cost to rebuild the business
+
+# cost of capital, on a reproduction-value capital base
+interest_rate  = average_interest_expense / average_debt
+capital_base   = reproduction_value
+equity_portion = capital_base - prevailing_debt                   # equity as the residual after debt
+WACC = (equity_portion / capital_base) * cost_of_equity
+     + (prevailing_debt / capital_base) * interest_rate * (1 - tax_rate)
+
+# the core valuation
+EPV              = owners_earnings / WACC                 # value of current earnings, no growth assumed
+EV               = market_cap + prevailing_debt - prevailing_cash   # market_cap normalised to the filing currency
+invested_capital = prevailing_equity + prevailing_debt - prevailing_cash
+OROIC            = (owners_earnings * (1 - tax_rate)) / invested_capital
+margin_of_safety = (EPV - EV) / EPV * 100                 # the headline Arbi-Score gap, in %
 ```
 
 A positive Margin of Safety means the company's earning power (EPV) is worth more than what the market pays for the business (EV), and that gap is the cushion the investor is buying.
+
+Two refinements in the current engine are worth flagging for anyone reading the numbers closely:
+
+- **Owner earnings are annualised.** Financial Modeling Prep only publishes owner earnings quarterly, so the engine averages the recent quarters and multiplies by four before feeding EPV and OROIC. Dividing a quarterly earnings figure by an annual discount rate would understate both metrics by roughly four times, which was the source of some of the extreme valuations noted at the end of Milestone 2 (§9.2).
+- **WACC sits on a reproduction-value capital base.** Rather than weighting book equity and debt, the cost of capital is weighted against the company's reproduction value (its assets restated at replacement cost, computed just above), with the equity portion taken as the residual after debt. This keeps the discount rate anchored to what it would actually cost to rebuild the business, in the same Greenwald asset spirit as the rest of the model.
 
 On top of the valuation, the engine runs six Graham-style quality gates and reports both the verdict and the number behind it:
 
@@ -236,6 +247,20 @@ A DCF lives or dies on its terminal-growth assumption, which is exactly the kind
 That is the right bias for a tool that hunts bargains rather than one that sells a growth story. The trade-off is that genuine high-growth companies will always look expensive here, which we are fine with, since they are not what ArbiSuits is for.
 
 View this [pdf](https://drive.google.com/file/d/17o2slqp2dkeQmchIDDFR6bdqrL4SjKaa/view) to learn about the math behind this backtester.
+
+#### Robustness: missing data, provider failures and currency
+
+Real financial data is messy: an endpoint returns an empty list, a provider rate-limits us mid-run, or a company reports in a currency other than US dollars. The engine is built to degrade rather than crash, and four mechanisms carry most of that weight.
+
+- **Safe indexing.** The single-object endpoints (company profile, key metrics, enterprise values) are read through a `get_index` helper that returns `None` instead of throwing when the provider hands back an empty list. One missing endpoint no longer aborts the whole valuation with an `IndexError`.
+
+- **Per-check isolation.** The fifteen valuation and quality routines run from a single list, each wrapped in its own guard, so a failure is logged against the specific check that broke rather than surfacing as a bare stack trace. Today a failed check still stops that one company's valuation, but the structure is deliberately set up so a later version can skip the single missing metric and keep the rest; the code carries an inline note to that effect.
+
+- **Typed provider errors.** Financial Modeling Prep failures are classified by HTTP status into a single `ProviderError`: an expired or invalid key (401 / 403), a free-plan-only endpoint (402), and a rate limit (429). The API turns that into a `503` carrying a human-readable message (`FMP API Key Expired`, `FMP Rate Limit Hit`, `FMP Free Plan`) instead of the opaque `500` these used to become, so the dashboard can tell the user *why* a valuation is unavailable rather than showing a blank card. The end-to-end story is in §8.
+
+- **Currency normalisation.** Enterprise Value compares a market capitalisation, quoted in the stock's listing currency, against balance-sheet figures reported in the company's filing currency. When those differ, `convertCurrency` restates the market cap into the balance sheet's `reportedCurrency` with the `CurrencyConverter` library (an experimental large-language-model fallback covers the exotic pairs the library doesn't ship rates for), so EPV and EV are always measured on the same currency footing rather than silently mixing, say, US dollars and Danish kroner.
+
+A known limitation follows from the same data reality: the model assumes an ordinary operating company with a full set of financial statements. Closed-end funds, preferred-share lines and some foreign listings do not file the statements it needs, so they cannot be valued and are recorded in a `failed_tickers` tally rather than shown with misleading placeholder numbers. Filtering the screener universe down to genuinely valuable operating companies before the expensive analysis runs is the natural next step here, and would also save the roughly ten provider calls each un-valuable ticker currently spends before failing.
 
 ---
 
@@ -656,7 +681,8 @@ Notable bugs found and fixed while building out the system. Each was traced to i
 | News section empty for many valid stocks | an over-aggressive 30-day filter discarded real, older articles from thinly-covered names | drop the day window; the feed is already the most-recent set, and the relative-time label conveys age |
 | Navbar grew vertically mid-analysis | the analyse button's height was content-driven, so a spinner (taller than text) resized the bar | fixed-height flex button, so swapping text ↔ spinner can't move layout |
 | Injection / absurd valuation inputs | settings were unbounded and the ticker was a raw string | Pydantic `Field(ge/le)` bounds + a ticker regex return `422` before any handler runs (also kills a WACC=0 `ZeroDivisionError`) |
-| FMP refusals surfaced as opaque `500`s | provider errors weren't mapped to a response | a typed `ProviderError` returns `503` with a readable message |
+| EPV / OROIC understated (feeding the implausible valuations noted in §9.2) | FMP publishes owner earnings quarterly, but they were divided by an annual WACC without conversion | annualise owner earnings (average recent quarters × 4) before they enter EPV and OROIC |
+| FMP refusals surfaced as opaque `500`s | provider errors weren't mapped to a response | a typed `ProviderError` returns `503` with a readable message (`FMP API Key Expired` / `Rate Limit Hit` / `Free Plan`) |
 | Whole app "frozen" on day 2 after a reboot | **not our code**: Docker Desktop's Windows port proxy wedged; the app was healthy inside the container | operational fix (`wsl --shutdown` + restart Docker); the health-check-first triage habit is now documented in [backend/README.md](./backend/README.md) |
 
 ---
@@ -703,7 +729,7 @@ Goal: extend the system with useful features, harden it with system/user testing
 - **News revamp.** Provider moved from Finnhub to yfinance; redesigned cards (image · headline · `source · relative-time`), newest-first, fail-soft (§4.3).
 - **Analyse-another-ticker search** in the navbar plus **instant ticker validation** (`/validateTicker`, fail-open) that rejects fake symbols before the expensive valuation.
 - **Authentication hardened.** Server-side token revocation on logout, on top of the bcrypt + JWT-cookie + zxcvbn + rate-limit + origin-check stack (§4.4).
-- **Backtester & performance optimisation.** Valuation-engine redesign and correctness fixes; all blocking provider work moved off the async event loop (`asyncio.to_thread`); five in-process caching layers (raw statements, FRED yield, financials, news, ticker-existence) so provider usage is about one fetch per ticker per hour.
+- **Backtester & performance optimisation.** Valuation-engine redesign and correctness fixes; all blocking provider work moved off the async event loop (`asyncio.to_thread`); three in-process caching layers (financials, news and ticker-existence) so repeated dashboard views don't re-hit the providers. The mechanics are detailed in §10 ("Performance and caching").
 - **Reusable toast system** and consistent loading states across news and financials.
 - **Wider screener coverage** across more exchanges, with a `failed_tickers` tally for symbols the valuation can't price.
 - **System/user testing.** Suite grown from 87 to 129 with CI kept green throughout (§7), and a documented bug-fix record (§8).
@@ -769,6 +795,16 @@ Authentication (the user-facing mechanics are in §4.4) was treated as something
 - secrets live in a git-ignored `.env`, with an `.env.example` documenting the keys so a fresh checkout knows exactly what it needs.
 
 Everything else (bcrypt + salt, the zxcvbn gate, httpOnly/Secure/SameSite cookies, server-side token revocation, rate limits, the origin allow-list, security headers, and hidden production docs) is covered in §4.4.
+
+### Performance and caching
+
+The offline/online split (§6.1) keeps the slow work off the request path, and a second layer of in-process caches keeps the online path from repeating work it has already done. Three caches are live today, each matched to how often its underlying data actually changes:
+
+- **News** (`news.py`) is a dictionary keyed by `(ticker, days)` with a one-hour time-to-live. Company news barely moves within an hour, so the first request for a ticker pays the yfinance round-trip and the rest are served from memory until the entry expires.
+- **Financials** (`financials.py`) is an `lru_cache` of the last 256 statement fetches. Filings only change once a quarter, so there is no expiry clock; the cache simply holds the most recently viewed companies and a redeploy is the natural bust. Because `lru_cache` never stores exceptions, a transient provider failure is retried on the next request rather than being frozen in as a permanent "no data".
+- **Ticker existence** (`routes.py`) is a small `{symbol: bool}` map behind `/validateTicker`. Whether a symbol exists is effectively permanent, so the answer is remembered for the life of the process and a fake ticker is rejected without paying for a second provider lookup.
+
+Underneath all of this, every blocking provider call (the `requests`-based FMP client and the FRED and yfinance lookups) is dispatched through `asyncio.to_thread`, so a slow third party never blocks FastAPI's event loop and one user's analysis can't stall everyone else's requests. The two analysis paths differ deliberately: a default-settings analysis skips the providers entirely and reads the orchestrator's pre-computed rows straight from PostgreSQL, while a custom-settings run recomputes live so a user's private slider values are never written to the shared store.
 
 ### DevOps and deployment
 
