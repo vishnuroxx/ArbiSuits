@@ -16,7 +16,9 @@ major_exchanges = [ # risk of rate limiting
     "STO", "SES", "SET", "IST", "TAI", "NYQ", "VSE", "JNB"
 ]
 
-diluted_exchanges = ["NYQ","LSE", 'HKG', "JPX", "SHH", "NSI"]
+FUTURE = ["LSE", 'HKG', "JPX", "SHH", "NSI"]
+
+diluted_exchanges = ["NYQ"]
 
 async def screen_stocks() -> list:
     result  = []
