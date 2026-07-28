@@ -16,7 +16,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  taxRate: 0.38,
+  taxRate: 0.22,
   costOfEquity: 0.1,
   RNDmultiplier: 10,
   SGAmultiplier: 5,
