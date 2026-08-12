@@ -1,6 +1,4 @@
 import "./App.css";
-import "./components/NavBar.tsx";
-import "./components/LandingBody.tsx";
 import NavBar from "./components/NavBar.tsx";
 import LandingBody from "./components/LandingBody.tsx";
 import axios from "axios";

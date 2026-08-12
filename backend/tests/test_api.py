@@ -297,7 +297,7 @@ async def test_settings_require_authentication(client):
 async def test_settings_default_until_saved_then_roundtrip(auth_client):
     """/settings serves defaults before any save, then returns what was saved."""
     defaults = (await auth_client.get("/settings")).json()
-    assert defaults["taxRate"] == 0.38
+    assert defaults["taxRate"] == 0.22
 
     custom = dict(defaults, taxRate=0.2, costOfEquity=0.15)
     put = await auth_client.put("/settings", json=custom, headers=ORIGIN)

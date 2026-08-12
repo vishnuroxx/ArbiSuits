@@ -24,15 +24,15 @@ export function passwordStrength(pw: string): Strength {
   let score = 0;
   if (pw.length >= 12) score++;
   if (pw.length >= 16) score++;
+  if (classes >= 2) score++;
   if (classes >= 3) score++;
- 
 
-  const label = ["Weak", "Fair", "Good", "Strong"][score];
+  const label = ["Very weak", "Weak", "Fair", "Good", "Strong"][score];
   const hint =
     score >= 3
       ? ""
       : pw.length < 12
-        ? "Longer is stronger — try 12+ characters or a short passphrase."
+        ? "Longer is stronger - try 12+ characters or a short passphrase."
         : "Mix in upper/lowercase, numbers, or symbols.";
   return { score, label, hint };
 }
