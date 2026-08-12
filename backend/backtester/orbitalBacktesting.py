@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from ..models.backtestingModels import Settings
 from fredapi import Fred
 from currency_converter import CurrencyConverter
-from google import genai
 
 load_dotenv() # load env variables
 
@@ -86,7 +85,7 @@ class FMClient():
 # Exception handling helper functions
 def get_index(arr : list, idx : int): # returns value of array at valid index. Otherwise return None
     try:
-        return arr[0]
+        return arr[idx]
     except Exception as e:
         return None
 
@@ -164,10 +163,7 @@ class StockAnalysis:
                 try:
                     return CurrencyConverter().convert(value,'USD', self.balanceSheets[0]['reportedCurrency'])
                 except ValueError:
-
-                    client = genai.Client(api_key=os.getenv('GEMINI_APIKEY'))
-                    return value * float(client.interactions.create(model="gemini-3.6-flash",
-                                        input=f"Give me the ratio to convert USD to {self.balanceSheets[0]['reportedCurrency']}. Just give me the number").output_text)
+                    return value
             else:
                 return value
             
@@ -299,11 +295,8 @@ def analyser(ticker : str, settings : Settings):
     try:
         client = FMClient()
         return StockAnalysis(ticker, client, settings).analyse()
+    except ProviderError:
+        raise
     except Exception as e:
         print("Missing data for: " + ticker)
         print(e)
-
-
-# #test
-# settings = Settings()
-# analyser("JNJ" , settings)
