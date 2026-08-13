@@ -20,4 +20,3 @@ pytest-asyncio==0.21.2
 httpx==0.28.1
 fredapi
 CurrencyConverter
-google-genai
