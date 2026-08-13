@@ -5,8 +5,6 @@
 
 ## Strategy
 
-Test each layer at the cheapest level that still catches real bugs:
-
 - **Pure logic → unit tests.** Functions with no I/O (auth helpers, valuation math,
   config validation, formatters, password meter) are called directly and asserted.
   Fast, no database, no network.
@@ -18,8 +16,7 @@ Test each layer at the cheapest level that still catches real bugs:
   API module is mocked, so tests assert what the user sees and what the app sends.
 - **Wiring → CI smoke.** An import-smoke step fails the build if any worker module
   (orchestrator/backtester/screener) crashes at import.
-
-We do **not** test the framework, trivial getters, or anything needing live API keys.
+- We do **not** test the framework, trivial getters, or anything needing live API keys.
 
 ## How to run
 
@@ -230,12 +227,3 @@ Vitest + Testing Library (jsdom); the API module / axios is mocked so nothing hi
 | long mixed-class is Strong | strong input → score 4 | call + assert score/label |
 
 ---
-
-## Not covered (by design)
-
-- No end-to-end test (frontend↔backend↔DB together) — integration tests already run
-  the API end-to-end; frontend tests mock the API.
-- Live FMP/FRED/Finnhub calls — always stubbed; a real `analyser()` valuation isn't run.
-- Orchestrator — import-smoke only, not run functionally.
-- News caching (TTL / cache key) — the endpoint contract and preferred-ticker
-  normalization are tested, but the 1-hour cache expiry logic is not.
