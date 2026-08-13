@@ -515,71 +515,7 @@ The valuation output is normalised across four metric tables (all keyed by `tick
 
 A `users` row owns exactly one `user_settings` row. The four metric tables together make up one logical valuation, split across tables and joined on the shared `(ticker_id, valuation_date)` key.
 
-```mermaid
-erDiagram
-    users ||--o| user_settings : "owns"
-    key_metrics ||--|| overall_metrics : "same valuation"
-    key_metrics ||--|| boolean_metrics : "same valuation"
-    key_metrics ||--|| qualitative_metrics : "same valuation"
-
-    users {
-        uuid id PK
-        text email UK
-        text password_hash
-        text username
-        date created_at
-        timestamptz updated_at
-        timestamptz tokens_valid_from
-    }
-    user_settings {
-        uuid user_id PK, FK
-        numeric tax_rate
-        numeric cost_of_equity
-        numeric rnd_multiplier
-        numeric sga_multiplier
-        numeric current_ratio_sensitivity
-        numeric pe_ratio_sensitivity
-        numeric debt_to_assets_ratio
-        timestamptz updated_at
-    }
-    key_metrics {
-        text ticker_id PK
-        date valuation_date PK
-        numeric epv
-        numeric ev
-        numeric roic
-        numeric oroic
-        numeric margin_of_safety
-    }
-    overall_metrics {
-        text ticker_id PK
-        date valuation_date PK
-        numeric estimated_reproduction_value
-        numeric estimated_intangibles
-        numeric average_gross_margins
-        numeric return_on_equity
-        numeric average_eps_growth
-        numeric average_dividend_yield
-    }
-    boolean_metrics {
-        text ticker_id PK
-        date valuation_date PK
-        boolean sufficient_current_ratio
-        boolean reasonable_price_to_earnings_ratio
-        boolean conservatively_financed
-        boolean no_losses
-        boolean share_buy_backs
-        boolean sufficient_earnings_yield
-    }
-    qualitative_metrics {
-        text ticker_id PK
-        date valuation_date PK
-        text company_name
-        text description
-        text sector
-        boolean is_screener
-    }
-```
+![Entity-relationship diagram: a users row owns one user_settings row, and the four metric tables share the (ticker_id, valuation_date) key](./public/er-diagram.png)
 
 > The `_value` companion columns on `boolean_metrics` (which store the number behind each pass/fail verdict) are omitted from the diagram for readability; they are listed in full in §6.2.
 
@@ -606,26 +542,7 @@ Every endpoint the front end talks to. Auth column: **cookie** requires a valid 
 
 The offline job and the online request path never block each other. The orchestrator writes valuation rows on its own schedule, and a user's request only ever reads pre-computed numbers back.
 
-```mermaid
-sequenceDiagram
-    actor U as Investor
-    participant FE as React SPA
-    participant API as FastAPI
-    participant DB as PostgreSQL
-    participant EXT as FMP / yfinance / FRED
-
-    Note over EXT,DB: Offline (orchestrator, scheduled)
-    EXT->>API: statements, prices, yields
-    API->>DB: write valuation rows
-
-    Note over U,DB: Online (per request, fast)
-    U->>FE: analyse TICKER
-    FE->>API: POST /analyseTicker (cookie)
-    API->>DB: read pre-computed rows
-    DB-->>API: metrics
-    API-->>FE: JSON
-    FE-->>U: rendered dashboard
-```
+![Request flow: the offline orchestrator writes valuation rows on its own schedule, while an online request only reads pre-computed rows back](./public/request-flow.png)
 
 ---
 
@@ -722,7 +639,7 @@ Rooms for improvement we noted at the time:
 
 Goal: extend the system with useful features, harden it with system/user testing, and document it to a production standard.
 
-**Delivered** (30 commits, +4,985 / −863 lines across 75 files; the full write-up is in [MILESTONE3.md](./MILESTONE3.md)):
+Delivered:
 
 - **Financial statements panel.** Up to ten years of income, balance-sheet and cash-flow statements (FMP primary, yfinance fallback, cached), with per-statement charts and unit scaling (§4.3).
 - **Settings panel, fully wired.** Per-user valuation sliders persisted to `user_settings`, custom-settings analysis computed live and kept **ephemeral** (never pollutes the shared screener), one-click reset, and `Field(ge/le)` bounds that reject injection/absurd inputs (§4.2).
