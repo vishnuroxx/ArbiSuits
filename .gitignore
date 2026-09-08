@@ -30,3 +30,6 @@ npm-debug.log*
 # Editor / OS junk
 .DS_Store
 Thumbs.db
+
+# Personal documentations
+/docs
