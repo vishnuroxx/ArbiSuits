@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { Security, totalValue, weightsByCategory, type SecurityInit } from "./domain";
+import { Security, totalValue, weightsByCategory, type CategoryWeight, type SecurityInit } from "./domain";
 import { loadPortfolio, savePortfolio } from "./persistence";
 
 interface PortfolioState {
@@ -26,4 +26,15 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
 export const useSecurities = () => usePortfolioStore((s) => s.securities);
 export const useTotalValue = () => usePortfolioStore((s) => totalValue(s.securities));
-export const useCategoryWeights = () => usePortfolioStore((s) => weightsByCategory(s.securities));
+
+const weightsCache = new WeakMap<Security[], CategoryWeight[]>();
+
+export const useCategoryWeights = () =>
+  usePortfolioStore((s) => {
+    let weights = weightsCache.get(s.securities);
+    if (!weights) {
+      weights = weightsByCategory(s.securities);
+      weightsCache.set(s.securities, weights);
+    }
+    return weights;
+  });
