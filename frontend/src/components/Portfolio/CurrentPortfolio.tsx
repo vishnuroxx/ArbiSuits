@@ -1,20 +1,40 @@
 import { useState } from "react";
+import { getQuote } from "../../api";
 import { groupByCategory, orderedCategories } from "../../portfolio/domain";
 import { usePortfolioStore } from "../../portfolio/store";
 import AddSecurityPanel from "./AddSecurityPanel";
 import CategorySection from "./CategorySection";
 
-export default function CurrentPortfolio() {
+export interface CurrentPortfolioProps {
+  /** Caps the section's height to match a sibling column; null/undefined leaves it to grow naturally. */
+  maxHeight?: number | null;
+}
+
+export default function CurrentPortfolio({ maxHeight }: CurrentPortfolioProps) {
   const securities = usePortfolioStore((s) => s.securities);
   const addSecurity = usePortfolioStore((s) => s.addSecurity);
   const removeSecurity = usePortfolioStore((s) => s.removeSecurity);
+  const updateLivePrice = usePortfolioStore((s) => s.updateLivePrice);
   const [isAddPanelOpen, setIsAddPanelOpen] = useState(false);
 
   const groups = groupByCategory(securities);
   const categories = orderedCategories(securities);
 
+  async function handleRefreshPrice(id: string): Promise<boolean> {
+    const security = securities.find((s) => s.id === id);
+    if (!security) return false;
+    try {
+      const price = await getQuote(security.ticker);
+      updateLivePrice(id, price);
+      return price != null;
+    } catch {
+      // Leave the existing price as-is; the card's Gain/Loss already reflects last known state.
+      return false;
+    }
+  }
+
   return (
-    <section className="current-portfolio">
+    <section className="current-portfolio" style={maxHeight != null ? { height: maxHeight } : undefined}>
       <div className="current-portfolio-header">
         <h2>Current portfolio</h2>
         <button type="button" className="btn btn-primary" onClick={() => setIsAddPanelOpen(true)}>
@@ -29,7 +49,9 @@ export default function CurrentPortfolio() {
             key={category}
             category={category}
             securities={groups.get(category) ?? []}
+            allCategories={categories}
             onDelete={removeSecurity}
+            onRefreshPrice={handleRefreshPrice}
           />
         ))}
       </div>

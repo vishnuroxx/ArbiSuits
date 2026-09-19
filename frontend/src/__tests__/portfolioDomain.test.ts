@@ -25,6 +25,30 @@ describe("Security.marketValue", () => {
   });
 });
 
+describe("Security.avgCostPerShare", () => {
+  it("divides total cost basis by quantity", () => {
+    const s = makeSecurity({ costBasis: 1500, quantity: 10 });
+    expect(s.avgCostPerShare()).toBe(150);
+  });
+});
+
+describe("Security.gainLoss", () => {
+  it("is 0/0% when there's no live price, since value equals cost basis", () => {
+    const s = makeSecurity({ costBasis: 1000, livePrice: null });
+    expect(s.gainLoss()).toEqual({ amount: 0, percent: 0 });
+  });
+
+  it("computes amount and percent versus cost basis when a live price exists", () => {
+    const s = makeSecurity({ costBasis: 1000, quantity: 10, livePrice: 120 });
+    expect(s.gainLoss()).toEqual({ amount: 200, percent: 0.2 });
+  });
+
+  it("reports a negative amount and percent when the position is down", () => {
+    const s = makeSecurity({ costBasis: 1000, quantity: 10, livePrice: 80 });
+    expect(s.gainLoss()).toEqual({ amount: -200, percent: -0.2 });
+  });
+});
+
 describe("totalValue", () => {
   it("sums market value across securities", () => {
     const securities = [

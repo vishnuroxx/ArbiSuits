@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { categoryColor } from "../../portfolio/categoryColor";
 
 export interface CategoryPickerProps {
@@ -10,6 +10,16 @@ export interface CategoryPickerProps {
 export default function CategoryPicker({ categories, value, onChange }: CategoryPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setIsOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [isOpen]);
 
   function select(category: string) {
     onChange(category);
@@ -19,12 +29,13 @@ export default function CategoryPicker({ categories, value, onChange }: Category
   function createCategory() {
     const name = newCategory.trim();
     if (!name) return;
-    select(name);
+    const existing = categories.find((c) => c.toLowerCase() === name.toLowerCase());
+    select(existing ?? name);
     setNewCategory("");
   }
 
   return (
-    <div className="category-picker">
+    <div className="category-picker" ref={rootRef}>
       <button
         type="button"
         className="category-picker-trigger"
