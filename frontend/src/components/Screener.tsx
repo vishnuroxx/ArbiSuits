@@ -40,10 +40,25 @@ export default function Screener({
   return (
     <div className="Screener">
       <div className="screener-header">
-        <button className="screener-button" onClick={() => setScreener(false)}>
-          Go back
+        <button className="btn-secondary screener-back" onClick={() => setScreener(false)}>
+          ← Back
         </button>
+        <h1 className="screener-title">Screener</h1>
         <div className="screener-search">
+          <svg
+            className="screener-search-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
           <input
             type="search"
             value={query}
@@ -63,56 +78,46 @@ export default function Screener({
           )}
         </div>
       </div>
-      <div className="screener-body">
-        <table className="screener-table">
-          <thead>
-            <tr>
-              <th>Ticker</th>
-              <th>Company Name</th>
-              <th>Margin Of Safety</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((stock: any) => (
-              <tr key={stock["ticker_id"]}>
-                <td>{stock["ticker_id"]}</td>
-                <td>{stock["company_name"]}</td>
-                <td className={stock["margin_of_safety"] >= 0 ? "pos" : "neg"}>
-                  {formatPercentage(stock["margin_of_safety"])}
-                </td>
-                <td>
-                  <button
-                    onClick={() => setTicker(stock["ticker_id"])}
-                    type="button"
-                    className="input-button"
-                  >
-                    {toSpin && ticker === stock["ticker_id"] ? (
-                      <span className="spinner" />
-                    ) : (
-                      "View Analysis"
-                    )}
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {failed_tickers.map((ticker) => (
-              <tr>
-                <td>{ticker}</td>
-                <td>Unavailable</td>
-                <td>Unavailable</td>
-                <td>Unavailable</td>
-              </tr>
-            ))}
-            {screenerData && filtered.length === 0 && (
-              <tr>
-                <td colSpan={4} className="screener-empty">
-                  No matches{query && ` for “${query}”`}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <p className="screener-subtitle">
+        Screened stocks ranked by margin of safety, the gap between earnings power and market price.
+      </p>
+
+      <div className="screener-grid">
+        {filtered.map((stock: any) => (
+          <div className="screener-card" key={stock["ticker_id"]}>
+            <div className="screener-card-head">
+              <span className="screener-card-ticker">{stock["ticker_id"]}</span>
+            </div>
+            <span className="screener-card-name">{stock["company_name"]}</span>
+            <span className={`screener-card-mos ${stock["margin_of_safety"] >= 0 ? "pos" : "neg"}`}>
+              {formatPercentage(stock["margin_of_safety"])}
+            </span>
+            <button
+              onClick={() => setTicker(stock["ticker_id"])}
+              type="button"
+              className="btn-secondary screener-card-btn"
+            >
+              {toSpin && ticker === stock["ticker_id"] ? (
+                <span className="spinner" />
+              ) : (
+                "View Analysis"
+              )}
+            </button>
+          </div>
+        ))}
+
+        {failed_tickers.map((t) => (
+          <div className="screener-card screener-card-unavailable" key={`unavailable-${t}`}>
+            <div className="screener-card-head">
+              <span className="screener-card-ticker">{t}</span>
+            </div>
+            <span className="screener-card-name">Unavailable</span>
+          </div>
+        ))}
+
+        {screenerData && filtered.length === 0 && (
+          <p className="screener-empty">No matches{query && ` for "${query}"`}</p>
+        )}
       </div>
     </div>
   );

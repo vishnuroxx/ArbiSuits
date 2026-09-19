@@ -7,13 +7,14 @@ export default function Slider({
   setData,
   field,
   formatter,
+  hint,
 }: any) {
   return (
-    <div>
-      <span>
-        {name}: {formatter(data[field])}
-      </span>{" "}
-      <br />
+    <div className="slider">
+      <div className="slider-head">
+        <span className="slider-name">{name}</span>
+        <span className="slider-value">{formatter(data[field])}</span>
+      </div>
       <input
         onChange={(e) =>
           setData({ ...data, [field]: parseFloat(e.target.value) })
@@ -24,6 +25,7 @@ export default function Slider({
         step={step}
         value={data[field]}
       />
+      {hint && <p className="slider-hint">{hint}</p>}
     </div>
   );
 }
