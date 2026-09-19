@@ -96,6 +96,21 @@ export async function getFinancials(ticker: string) {
   return data;
 }
 
+export interface SpyHistory {
+  dates: string[];
+  closes: number[];
+}
+
+export async function getSpyHistory() {
+  const { data } = await api.get<SpyHistory>("/portfolio/spyHistory", { timeout: UPSTREAM_TIMEOUT });
+  return data;
+}
+
+export async function getQuote(ticker: string) {
+  const { data } = await api.get<{ price: number | null }>(`/portfolio/quote/${ticker}`);
+  return data.price;
+}
+
 export async function getScreenerData() {
   const { data } = await api.get<ScreenerRow[]>("/getScreenerData");
   return data;

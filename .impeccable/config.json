@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-09-19T10:49:57.399Z",
+        "reason": "Amber Ledger design system (colour_palette.md, pre-existing) specifies Fraunces as the display font; this session restored that documented token after an accidental App.css revert, not a new choice"
+      }
+    ]
+  }
+}

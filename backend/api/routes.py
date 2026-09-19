@@ -15,6 +15,7 @@ from ..models.backtestingModels import AnalyseRequest, Settings
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric, UserSettings
 from ..models.newsModel import NewsRequest
 from ..news.news import News
+from ..portfolio.sources import fetch_finnhub_quote, fetch_spy_history
 from ..utils import analyseAndStore, resultToResponse
 
 limiter = Limiter(key_func=get_remote_address)
@@ -87,6 +88,20 @@ async def validate_ticker(request: Request, ticker: str = Path(pattern=r"^[A-Za-
 async def financials(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
     """Annual income / balance / cash flow statements for the Financials section."""
     return await asyncio.to_thread(getFinancials, ticker.upper())
+
+
+@router.get("/portfolio/spyHistory", dependencies=[Depends(get_current_user)])
+@limiter.limit("10/minute")
+async def spy_history(request: Request):
+    """10-year daily SPY close prices for the Stock Graph Returns component."""
+    return await fetch_spy_history()
+
+
+@router.get("/portfolio/quote/{ticker}", dependencies=[Depends(get_current_user)])
+@limiter.limit("30/minute")
+async def portfolio_quote(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
+    """Live last price for a security being added to the portfolio, or null if unavailable."""
+    return {"price": await fetch_finnhub_quote(ticker.upper())}
 
 
 @router.post("/companyNews", dependencies=[Depends(verify_origin)])

@@ -1,6 +1,6 @@
 import "./App.css";
 import NavBar from "./components/NavBar.tsx";
-import LandingBody from "./components/LandingBody.tsx";
+import PortfolioManager from "./components/Portfolio/PortfolioManager.tsx";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
@@ -197,11 +197,7 @@ function App() {
           onSelect={(t: string) => selectTicker(t)}
         />
       ) : (
-        <LandingBody
-          setSettingsOpen={setSettingsOpen}
-          setTicker={selectTicker}
-          toSpin={toSpin}
-        />
+        <PortfolioManager />
       )}
 
       {isNewsOpen && ticker && (

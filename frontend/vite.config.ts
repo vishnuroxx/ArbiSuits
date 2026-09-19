@@ -18,6 +18,7 @@ export default defineConfig({
       "/auth/logout" : 'http://localhost:8000', 
       "/auth/me" : 'http://localhost:8000', 
       "/financials" :'http://localhost:8000',
+      "/portfolio" : 'http://localhost:8000',
     }
   }
 })
