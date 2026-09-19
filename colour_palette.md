@@ -40,6 +40,8 @@ Conventions:
 | `--series-1` | `#c77e1f` | chart series 1 |
 | `--series-2` | `#6b6457` | chart series 2 |
 | `--series-3` | `#1f8a4c` | chart series 3 |
+| `--series-4` | `#3d6fc7` | chart series 4 |
+| `--series-5` | `#8a4c9e` | chart series 5 |
 
 ## Dark mode
 
@@ -64,6 +66,8 @@ Conventions:
 | `--series-1` | `#e8a33d` | chart series 1 |
 | `--series-2` | `#a9a396` | chart series 2 |
 | `--series-3` | `#3dd68c` | chart series 3 |
+| `--series-4` | `#6f9bf0` | chart series 4 |
+| `--series-5` | `#c084e0` | chart series 5 |
 
 ## Shape & elevation tokens
 
@@ -90,7 +94,7 @@ These patterns are established in [`frontend/src/App.css`](./frontend/src/App.cs
 
 **Dropdowns / pickers** (e.g. category selector) — trigger styled like an input; the open menu is `background: var(--surface)`, `border: 1px solid var(--border-strong)`, `border-radius: var(--radius-sm)`, `box-shadow: var(--shadow)`, `padding: 6px`. Options highlight with `background: var(--accent-soft)` on hover/selected, plus a colored dot (`.cat-dot`, 8–9px circle) showing the item's assigned category color.
 
-**Category color cycling** — when a UI shows multiple user-defined categories (portfolio weightage, holdings groups), assign colors from a fixed palette array cycled by creation order rather than reusing one or two hues: `[--series-1, --series-3, --accent, --series-2, --negative]`. This guarantees every category (including ones the user creates on the fly) gets a visually distinct swatch, applied consistently across donut/pie segments, slider accents, category pills, and dropdown option dots.
+**Category color cycling** — when a UI shows multiple user-defined categories (portfolio weightage, holdings groups), assign colors from a fixed palette array cycled by creation order rather than reusing one or two hues: `[--series-1, --series-3, --series-4, --series-2, --series-5]`. All five tokens resolve to distinct hex values (never reuse `--accent`/`--negative`/etc. here — they alias existing series colors or carry unrelated semantic meaning). This guarantees every category (including ones the user creates on the fly) gets a visually distinct swatch, applied consistently across donut/pie segments, slider accents, category pills, and dropdown option dots.
 
 **Badges / pills** — `border-radius: 999px` (fully rounded), `padding: 6–8px 14–16px`, `font-size: 12–13px`, `font-weight: 700`. Semantic variants use the soft background + solid text pairing: `background: var(--positive-soft); color: var(--positive)` (pass/undervalued) and the `--negative` equivalent (fail/overvalued) — never color alone without the paired background tint.
 
