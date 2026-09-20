@@ -21,7 +21,8 @@ write anything. Stop at the first rung that solves it.
    constructs, React built-ins.
 5. **Is a dependency already installed that does it?** Check `backend/requirements.txt` and
    `frontend/package.json` before adding anything. The frontend has only `axios`, `react`,
-   `react-dom` at runtime; a new runtime dependency needs a reason a few lines can't meet.
+   `react-dom` at runtime. Adding a runtime dependency is a critical decision: ask the owner first
+   (see "Ask before deciding" in [coding-standard](../coding-standard/SKILL.md)).
 6. **Is it one line?** Write the one line.
 7. **Only then** write the smallest thing that meets the requirement.
 
