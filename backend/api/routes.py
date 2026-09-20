@@ -16,13 +16,14 @@ from ..models.backtestingModels import AnalyseRequest, Settings
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric, UserSettings
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..portfolio.schemas import PortfolioHistoryRequest
+from ..portfolio.schemas import PortfolioHistoryRequest, StartPricesRequest
 from ..portfolio.sources import (
     PriceHistoryError,
     QuoteProviderError,
     fetch_finnhub_quote,
     fetch_portfolio_history,
     fetch_spy_history,
+    fetch_start_prices,
 )
 from ..utils import analyseAndStore, resultToResponse
 
@@ -118,6 +119,21 @@ async def portfolio_history(request: Request, body: PortfolioHistoryRequest):
     except PriceHistoryError as exc:
         logger.warning("Portfolio history failed: %s", exc)
         raise HTTPException(502, "Couldn't load price history right now. Please try again.")
+
+
+@router.post("/portfolio/prices", dependencies=[Depends(verify_origin)])
+@limiter.limit("20/minute")
+async def portfolio_prices(request: Request, body: StartPricesRequest):
+    """Each ticker's close on the portfolio's start date and its latest close, for profit and loss.
+
+    A ticker Yahoo has no data for maps to null. A ticker that did not trade near the start date has a
+    null startPrice. A 502 means Yahoo could not be reached.
+    """
+    try:
+        return {"prices": await fetch_start_prices(body.tickers, body.date)}
+    except PriceHistoryError as exc:
+        logger.warning("Start prices failed: %s", exc)
+        raise HTTPException(502, "Couldn't load prices right now. Please try again.")
 
 
 @router.get("/portfolio/quote/{ticker}", dependencies=[Depends(verify_origin)])

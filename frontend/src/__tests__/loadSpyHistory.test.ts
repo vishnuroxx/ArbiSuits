@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getSpyHistory } = vi.hoisted(() => ({ getSpyHistory: vi.fn() }));
 vi.mock("../api", () => ({ getSpyHistory, getPortfolioHistory: vi.fn() }));
 
-import { readGraphCache, type CacheStorage } from "../portfolio/graphCache";
+import { readCache, type CacheStorage } from "../portfolio/cache";
 import { loadSpyHistory, SPY_CACHE_KEY } from "../portfolio/loadSpyHistory";
-import type { PriceHistory } from "../portfolio/priceHistory";
+import { isPriceHistory, type PriceHistory } from "../portfolio/priceHistory";
 
 const NOW = Date.UTC(2026, 8, 20, 12);
 const HISTORY: PriceHistory = { dates: ["2026-09-17", "2026-09-18"], closes: [640, 650] };
@@ -31,7 +31,7 @@ describe("loadSpyHistory", () => {
     expect(getSpyHistory).toHaveBeenCalledTimes(1);
     expect(delivered).toEqual([HISTORY]);
     expect([...storage.items.keys()]).toEqual([SPY_CACHE_KEY]);
-    expect(readGraphCache(storage, SPY_CACHE_KEY)?.history).toEqual(HISTORY);
+    expect(readCache(storage, { key: SPY_CACHE_KEY, isValid: isPriceHistory })?.data).toEqual(HISTORY);
   });
 
   it("keeps the key it had before the cache was generalised", () => {

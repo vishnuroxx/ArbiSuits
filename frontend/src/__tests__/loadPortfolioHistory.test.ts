@@ -5,10 +5,10 @@ const { getPortfolioHistory } = vi.hoisted(() => ({ getPortfolioHistory: vi.fn()
 vi.mock("../api", () => ({ getPortfolioHistory, getSpyHistory: vi.fn() }));
 
 import type { Holding } from "../portfolio/domain";
-import { readGraphCache, type CacheStorage } from "../portfolio/graphCache";
+import { readCache, type CacheStorage } from "../portfolio/cache";
 import { loadPortfolioHistory, PORTFOLIO_CACHE_KEY } from "../portfolio/loadPortfolioHistory";
 import { SPY_CACHE_KEY } from "../portfolio/loadSpyHistory";
-import type { PriceHistory } from "../portfolio/priceHistory";
+import { isPriceHistory, type PriceHistory } from "../portfolio/priceHistory";
 
 const NOW = Date.UTC(2026, 8, 20, 12);
 const HISTORY: PriceHistory = { dates: ["2026-09-17", "2026-09-18"], closes: [3600, 3650] };
@@ -88,8 +88,9 @@ describe("loadPortfolioHistory", () => {
     storage.setItem(SPY_CACHE_KEY, JSON.stringify({ savedAt: NOW, history: OTHER }));
     await load(HOLDINGS, storage).done;
 
-    expect(readGraphCache(storage, SPY_CACHE_KEY)?.history).toEqual(OTHER);
-    expect(readGraphCache(storage, PORTFOLIO_CACHE_KEY, JSON.stringify(HOLDINGS))?.history).toEqual(HISTORY);
+    expect(readCache(storage, { key: SPY_CACHE_KEY, isValid: isPriceHistory })?.data).toEqual(OTHER);
+    const slot = { key: PORTFOLIO_CACHE_KEY, isValid: isPriceHistory, fingerprint: JSON.stringify(HOLDINGS) };
+    expect(readCache(storage, slot)?.data).toEqual(HISTORY);
   });
 
   it("rejects when the request fails and nothing is cached", async () => {
