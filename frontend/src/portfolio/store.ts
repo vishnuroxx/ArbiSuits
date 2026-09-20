@@ -8,10 +8,14 @@ import {
   type CategoryWeight,
   type SecurityInit,
 } from "./domain";
-import { loadPortfolio, savePortfolio } from "./persistence";
+import { loadPortfolio, loadStartDate, savePortfolio, saveStartDate } from "./persistence";
+import { normalizeStartDate } from "./startDate";
 
 interface PortfolioState {
   securities: Security[];
+  /** The date the portfolio starts on (YYYY-MM-DD), or null for the default: today. */
+  startDate: string | null;
+  setStartDate: (date: string | null) => void;
   addSecurity: (init: Omit<SecurityInit, "id">) => void;
   removeSecurity: (id: string) => void;
   updateLivePrice: (id: string, livePrice: number | null) => void;
@@ -19,6 +23,13 @@ interface PortfolioState {
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   securities: loadPortfolio(),
+  startDate: loadStartDate(),
+
+  setStartDate: (date) => {
+    const next = normalizeStartDate(date);
+    set({ startDate: next });
+    saveStartDate(next);
+  },
 
   addSecurity: (init) => {
     const next = [...get().securities, new Security({ ...init, id: crypto.randomUUID() })];
@@ -51,10 +62,14 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 }));
 
 export const useSecurities = () => usePortfolioStore((s) => s.securities);
+export const useStartDate = () => usePortfolioStore((s) => s.startDate);
 export const useTotalValue = () => usePortfolioStore((s) => totalValue(s.securities));
 
 /** Identifies the current holdings. It is a string, so it only changes when the holdings do, not on every price refresh. */
 export const useHoldingsFingerprint = () => usePortfolioStore((s) => holdingsFingerprint(holdingsOf(s.securities)));
+
+/** Identifies which tickers are held, ignoring quantities, because prices do not depend on how many shares. */
+export const useTickersKey = () => usePortfolioStore((s) => JSON.stringify(holdingsOf(s.securities).map((h) => h.ticker)));
 
 const weightsCache = new WeakMap<Security[], CategoryWeight[]>();
 

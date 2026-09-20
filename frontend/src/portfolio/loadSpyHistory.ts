@@ -1,16 +1,16 @@
 import { getSpyHistory } from "../api";
-import { loadGraphHistory, type LoadGraphOptions } from "./loadGraphHistory";
-import type { PriceHistory } from "./priceHistory";
+import { loadCached, type LoadOptions } from "./loadCached";
+import { isPriceHistory, type PriceHistory } from "./priceHistory";
 
 /** Kept as it was before the cache was generalised, so returning visitors keep their saved S&P 500 data. */
 export const SPY_CACHE_KEY = "arbisuits.spyHistory.v1";
 
-export interface LoadSpyHistoryOptions extends LoadGraphOptions {
+export interface LoadSpyHistoryOptions extends LoadOptions {
   fetchHistory?: () => Promise<PriceHistory>;
 }
 
 /**
- * Delivers the S&P 500's points to `onData`, from the browser cache when possible. See loadGraphHistory.
+ * Delivers the S&P 500's points to `onData`, from the browser cache when possible. See loadCached.
  *
  * @param onData Called once with cached data, once with fresh data, or both.
  * @param options Overrides for the fetcher, storage, and clock.
@@ -18,5 +18,5 @@ export interface LoadSpyHistoryOptions extends LoadGraphOptions {
  */
 export function loadSpyHistory(onData: (history: PriceHistory) => void, options: LoadSpyHistoryOptions = {}): Promise<void> {
   const { fetchHistory = getSpyHistory, ...loadOptions } = options;
-  return loadGraphHistory({ key: SPY_CACHE_KEY, fetchHistory }, onData, loadOptions);
+  return loadCached({ key: SPY_CACHE_KEY, isValid: isPriceHistory, fetch: fetchHistory }, onData, loadOptions);
 }

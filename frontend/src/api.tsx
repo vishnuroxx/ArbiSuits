@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { Holding } from "./portfolio/domain";
 import type { PriceHistory } from "./portfolio/priceHistory";
+import type { StartPrices } from "./portfolio/startPrices";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "",
@@ -106,6 +107,11 @@ export async function getSpyHistory() {
 export async function getPortfolioHistory(holdings: Holding[]) {
   const { data } = await api.post<PriceHistory>("/portfolio/history", { holdings }, { timeout: UPSTREAM_TIMEOUT });
   return data;
+}
+
+export async function getStartPrices(tickers: string[], date: string) {
+  const { data } = await api.post<{ prices: StartPrices }>("/portfolio/prices", { tickers, date }, { timeout: UPSTREAM_TIMEOUT });
+  return data.prices;
 }
 
 export async function getQuote(ticker: string) {

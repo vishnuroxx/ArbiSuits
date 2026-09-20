@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import logging
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import TypeVar
 
 import aiohttp
 import pandas as pd
 import yfinance as yf
 
-from .aggregate import combine_holdings, quantities_by_ticker
+from .aggregate import combine_holdings, quantities_by_ticker, start_and_latest
 from .schemas import Holding
 
 logger = logging.getLogger(__name__)
@@ -17,6 +19,8 @@ logger = logging.getLogger(__name__)
 FINNHUB_QUOTE_URL = "https://finnhub.io/api/v1/quote"
 FINNHUB_TIMEOUT = aiohttp.ClientTimeout(total=10)
 PRICE_HISTORY_CONCURRENCY = 8
+
+T = TypeVar("T")
 
 
 class QuoteProviderError(Exception):
@@ -43,14 +47,49 @@ async def fetch_spy_history(years: int = 10) -> dict:
     }
 
 
-def _fetch_close_series(ticker: str, years: int) -> pd.Series:
-    """Returns a ticker's daily closes indexed by "YYYY-MM-DD", or an empty series if Yahoo has no data for it."""
-    history = yf.Ticker(ticker).history(period=f"{years}y", interval="1d")
+def _closes_from(history: pd.DataFrame) -> pd.Series:
+    """Returns the closes in a Yahoo history table indexed by "YYYY-MM-DD", or an empty series if it has none."""
     if history.empty:
         return pd.Series(dtype=float)
     closes = history["Close"].dropna().astype(float)
     closes.index = closes.index.strftime("%Y-%m-%d")
     return closes[~closes.index.duplicated(keep="last")]
+
+
+def _fetch_close_series(ticker: str, years: int) -> pd.Series:
+    """Returns a ticker's daily closes over the trailing years, adjusted for splits and dividends."""
+    return _closes_from(yf.Ticker(ticker).history(period=f"{years}y", interval="1d"))
+
+
+def _fetch_raw_closes(ticker: str, **window: str) -> pd.Series:
+    """Returns a ticker's daily closes as traded (adjusted for splits only) for a `start=` or `period=` window."""
+    return _closes_from(yf.Ticker(ticker).history(interval="1d", auto_adjust=False, **window))
+
+
+def _fetch_start_and_latest(ticker: str, on_date: dt.date) -> dict | None:
+    """Returns a ticker's start-date and latest closes (see start_and_latest), or None if Yahoo has no data for it."""
+    since = _fetch_raw_closes(ticker, start=on_date.isoformat())
+    recent = _fetch_raw_closes(ticker, period="5d") if since.empty else pd.Series(dtype=float)
+    return start_and_latest(since, recent, on_date)
+
+
+async def _fetch_each(tickers: Iterable[str], fetch: Callable[[str], T]) -> dict[str, T]:
+    """Runs a blocking per-ticker fetch in threads, a few at a time, and returns the results by ticker.
+
+    Raises:
+        PriceHistoryError: If the fetch fails for any ticker (network or rate limit). That is not the same
+            as Yahoo having no data for it, which the fetch reports by returning an empty result.
+    """
+    gate = asyncio.Semaphore(PRICE_HISTORY_CONCURRENCY)
+
+    async def fetch_one(ticker: str) -> tuple[str, T]:
+        async with gate:
+            try:
+                return ticker, await asyncio.to_thread(fetch, ticker)
+            except Exception as exc:  # yfinance raises many unrelated types; only the type is kept
+                raise PriceHistoryError(f"Yahoo failed for {ticker} ({type(exc).__name__})") from None
+
+    return dict(await asyncio.gather(*(fetch_one(ticker) for ticker in tickers)))
 
 
 async def fetch_portfolio_history(holdings: Iterable[Holding], years: int = 10) -> dict:
@@ -64,20 +103,28 @@ async def fetch_portfolio_history(holdings: Iterable[Holding], years: int = 10) 
             having no data, and counting it as zero would draw, and cache, a wrong chart.
     """
     quantities = quantities_by_ticker(holdings)
-    gate = asyncio.Semaphore(PRICE_HISTORY_CONCURRENCY)
-
-    async def fetch_one(ticker: str) -> tuple[str, pd.Series]:
-        async with gate:
-            try:
-                return ticker, await asyncio.to_thread(_fetch_close_series, ticker, years)
-            except Exception as exc:  # yfinance raises many unrelated types; only the type is kept
-                raise PriceHistoryError(f"Yahoo failed for {ticker} ({type(exc).__name__})") from None
-
-    closes_by_ticker = dict(await asyncio.gather(*(fetch_one(ticker) for ticker in quantities)))
+    closes_by_ticker = await _fetch_each(quantities, lambda ticker: _fetch_close_series(ticker, years))
     invalid = sorted(ticker for ticker, closes in closes_by_ticker.items() if closes.empty)
     if invalid:
         logger.warning("No price history for %s; counted as zero", ", ".join(invalid))
     return combine_holdings(closes_by_ticker, quantities)
+
+
+async def fetch_start_prices(tickers: Iterable[str], on_date: dt.date) -> dict[str, dict | None]:
+    """Returns each ticker's close on its first trading day on or after `on_date`, and its latest close.
+
+    Prices are as traded (split-adjusted, not dividend-adjusted), so they compare with a live quote. A
+    ticker Yahoo has no data for maps to None. See start_and_latest for the shape and the edge cases.
+
+    Raises:
+        PriceHistoryError: If Yahoo fails for any ticker (network or rate limit).
+    """
+    unique = sorted({ticker.upper() for ticker in tickers})
+    prices = await _fetch_each(unique, lambda ticker: _fetch_start_and_latest(ticker, on_date))
+    missing = sorted(ticker for ticker, price in prices.items() if price is None)
+    if missing:
+        logger.warning("No prices for %s; they will show no profit or loss", ", ".join(missing))
+    return prices
 
 
 async def fetch_finnhub_quote(ticker: str) -> float | None:

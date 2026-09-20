@@ -10,6 +10,7 @@ import {
   getCompanyNews,
   getMe,
   getPortfolioHistory,
+  getStartPrices,
   getScreenerData,
   getSettings,
   login,
@@ -70,6 +71,18 @@ describe("api client", () => {
 
     expect(await getPortfolioHistory(holdings)).toEqual(history);
     expect(post).toHaveBeenCalledWith("/portfolio/history", { holdings }, expect.objectContaining({ timeout: expect.any(Number) }));
+  });
+
+  it("getStartPrices posts the tickers and date, and returns just the prices", async () => {
+    const prices = { AAPL: { startDate: "2024-03-18", startPrice: 173.72, latestDate: "2026-09-18", latestPrice: 336.13 }, ZZZZ: null };
+    post.mockResolvedValue({ data: { prices } });
+
+    expect(await getStartPrices(["AAPL", "ZZZZ"], "2024-03-18")).toEqual(prices);
+    expect(post).toHaveBeenCalledWith(
+      "/portfolio/prices",
+      { tickers: ["AAPL", "ZZZZ"], date: "2024-03-18" },
+      expect.objectContaining({ timeout: expect.any(Number) }),
+    );
   });
 
   it("register defaults a missing username to null", async () => {

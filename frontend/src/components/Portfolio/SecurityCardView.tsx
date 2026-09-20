@@ -1,16 +1,20 @@
 import { useState } from "react";
 import type { Security } from "../../portfolio/domain";
+import type { SecurityView } from "../../portfolio/pricing";
 import { formatCurrency, formatPercentage } from "../../utils/format";
 
 export interface SecurityCardViewProps {
   security: Security;
+  /** The price on the portfolio's start date and the profit or loss since then. */
+  view: SecurityView;
   onDelete: (id: string) => void;
   onRefreshPrice: (id: string) => Promise<boolean>;
 }
 
-export default function SecurityCardView({ security, onDelete, onRefreshPrice }: SecurityCardViewProps) {
-  const gainLoss = security.gainLoss();
-  const sign = gainLoss.amount > 0 ? "+" : "";
+export default function SecurityCardView({ security, view, onDelete, onRefreshPrice }: SecurityCardViewProps) {
+  const { gainLoss } = view;
+  const sign = gainLoss && gainLoss.amount > 0 ? "+" : "";
+  const tone = !gainLoss || gainLoss.amount === 0 ? "muted" : gainLoss.amount > 0 ? "positive" : "negative";
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
 
@@ -29,7 +33,9 @@ export default function SecurityCardView({ security, onDelete, onRefreshPrice }:
       <span className="security-ticker">{security.ticker}</span>
       <div className="security-field">
         <span className="k">Entry Price</span>
-        <span className="v">{formatCurrency(security.avgCostPerShare())}</span>
+        <span className="v" title={view.entryDate ? `Close on ${view.entryDate}` : (view.note ?? undefined)}>
+          {view.entryPrice === null ? "—" : formatCurrency(view.entryPrice)}
+        </span>
       </div>
       <div className="security-field">
         <span className="k">Qty</span>
@@ -41,10 +47,10 @@ export default function SecurityCardView({ security, onDelete, onRefreshPrice }:
       </div>
       <div className="security-field">
         <span className="k">Gain/Loss</span>
-        <span className={`v ${gainLoss.amount === 0 ? "muted" : gainLoss.amount > 0 ? "positive" : "negative"}`}>
-          {sign}
-          {formatCurrency(gainLoss.amount)} ({sign}
-          {formatPercentage(gainLoss.percent)})
+        <span className={`v ${tone}`} title={gainLoss ? undefined : (view.note ?? undefined)}>
+          {gainLoss
+            ? `${sign}${formatCurrency(gainLoss.amount)} (${sign}${formatPercentage(gainLoss.percent)})`
+            : "—"}
         </span>
       </div>
       <div className="security-actions">

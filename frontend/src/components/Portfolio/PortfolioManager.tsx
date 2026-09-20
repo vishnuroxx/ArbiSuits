@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useStartDate } from "../../portfolio/store";
 import BasicMetrics from "./BasicMetrics";
 import CurrentPortfolio from "./CurrentPortfolio";
 import StockGraphReturns from "./StockGraphReturns";
@@ -7,6 +8,7 @@ import WeightagePieChart from "./WeightagePieChart";
 export default function PortfolioManager() {
   const rightColumnRef = useRef<HTMLDivElement>(null);
   const [rightColumnHeight, setRightColumnHeight] = useState<number | null>(null);
+  const startDate = useStartDate();
 
   useEffect(() => {
     const el = rightColumnRef.current;
@@ -18,7 +20,7 @@ export default function PortfolioManager() {
 
   return (
     <div className="portfolio-manager">
-      <StockGraphReturns />
+      <StockGraphReturns createdAt={startDate ?? undefined} />
       <div className="portfolio-columns">
         <CurrentPortfolio maxHeight={rightColumnHeight} />
         <div className="portfolio-column-right" ref={rightColumnRef}>
