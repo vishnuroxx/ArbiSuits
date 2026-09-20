@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getQuote } = vi.hoisted(() => ({ getQuote: vi.fn() }));
 vi.mock("../api", () => ({ getQuote }));
 
+const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
+vi.mock("../components/Toast", () => ({ toast }));
+
 import AddSecurityPanel from "../components/Portfolio/AddSecurityPanel";
 
 function renderPanel(existingCategories: string[] = []) {
@@ -29,6 +32,7 @@ async function fillValidForm() {
 beforeEach(() => {
   getQuote.mockReset();
   getQuote.mockResolvedValue(187.5);
+  toast.mockReset();
 });
 
 describe("AddSecurityPanel validation", () => {
@@ -75,17 +79,18 @@ describe("AddSecurityPanel validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/Enter a valid ticker symbol/)).toBeInTheDocument();
+    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
   });
 
-  it("rejects submit when the ticker was edited after being validated", async () => {
+  it("re-validates and rejects submit when the ticker was edited to something nonexistent", async () => {
     const { onSubmit } = renderPanel(["Stocks"]);
     await fillValidForm();
+    getQuote.mockResolvedValue(null);
     await userEvent.type(screen.getByLabelText("Ticker"), "X");
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/Enter a valid ticker symbol/)).toBeInTheDocument();
+    expect(await screen.findByText(/is not a recognised ticker/)).toBeInTheDocument();
   });
 
   it("rejects submit when the quote lookup errors", async () => {
@@ -99,7 +104,31 @@ describe("AddSecurityPanel validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/Enter a valid ticker symbol/)).toBeInTheDocument();
+    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
+  });
+
+  it("blocks 'Use current price' for a nonexistent ticker and toasts", async () => {
+    getQuote.mockResolvedValue(null);
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "OSMEHTI");
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
+
+    await screen.findByText("✕ Not found");
+    expect(screen.getByLabelText("Price per share")).toHaveValue(null);
+    expect(toast).toHaveBeenCalledWith('"OSMEHTI" is not a recognised ticker');
+  });
+
+  it("blocks 'Add to portfolio' for an unchecked nonexistent ticker and toasts", async () => {
+    getQuote.mockResolvedValue(null);
+    const { onSubmit } = renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "OSMEHTI");
+    await userEvent.type(screen.getByLabelText("Quantity"), "10");
+    await userEvent.type(screen.getByLabelText("Price per share"), "150");
+    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('"OSMEHTI" is not a recognised ticker');
+    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
   });
 
   it("'Use current price' re-fetches and overwrites an already-typed price", async () => {

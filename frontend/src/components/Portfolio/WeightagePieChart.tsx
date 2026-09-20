@@ -14,7 +14,7 @@ export default function WeightagePieChart() {
 
   return (
     <section className="weightage-pie-chart">
-      <h2>Portfolio weightage</h2>
+      <h2>Portfolio Weightage</h2>
       <div className="weightage-body">
         <div className="weightage-donut-wrap">
           <svg viewBox="0 0 128 128" width="128" height="128" style={{ transform: "rotate(-90deg)" }}>

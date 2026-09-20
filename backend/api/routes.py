@@ -90,14 +90,14 @@ async def financials(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]
     return await asyncio.to_thread(getFinancials, ticker.upper())
 
 
-@router.get("/portfolio/spyHistory")
+@router.get("/portfolio/spyHistory", dependencies=[Depends(verify_origin)])
 @limiter.limit("10/minute")
 async def spy_history(request: Request):
     """10-year daily SPY close prices for the Stock Graph Returns component. Public market data — no auth required."""
     return await fetch_spy_history()
 
 
-@router.get("/portfolio/quote/{ticker}")
+@router.get("/portfolio/quote/{ticker}", dependencies=[Depends(verify_origin)])
 @limiter.limit("30/minute")
 async def portfolio_quote(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
     """Live last price for a security being added to the portfolio, or null if unavailable."""

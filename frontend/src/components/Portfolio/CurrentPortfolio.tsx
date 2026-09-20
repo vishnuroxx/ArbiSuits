@@ -36,9 +36,9 @@ export default function CurrentPortfolio({ maxHeight }: CurrentPortfolioProps) {
   return (
     <section className="current-portfolio" style={maxHeight != null ? { height: maxHeight } : undefined}>
       <div className="current-portfolio-header">
-        <h2>Current portfolio</h2>
+        <h2>Current Portfolio</h2>
         <button type="button" className="btn btn-primary" onClick={() => setIsAddPanelOpen(true)}>
-          + Add security
+          + Add Security
         </button>
       </div>
 

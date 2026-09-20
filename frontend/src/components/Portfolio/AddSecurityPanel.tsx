@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getQuote } from "../../api";
 import type { SecurityInit } from "../../portfolio/domain";
 import CategoryPicker from "./CategoryPicker";
+import { toast } from "../Toast";
 
 export interface AddSecurityPanelProps {
   existingCategories: string[];
@@ -22,27 +23,32 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
   const [formError, setFormError] = useState<string | null>(null);
 
   /** Validates the ticker and fetches its live price; `overwritePrice` forces it into "Price per share" (used by the manual button). */
-  async function fetchQuote(overwritePrice: boolean) {
+  async function fetchQuote(overwritePrice: boolean): Promise<TickerStatus> {
     const symbol = ticker.trim().toUpperCase();
     if (!symbol) {
       setTickerStatus("idle");
-      return;
+      return "idle";
     }
     setTickerStatus("checking");
     try {
       const price = await getQuote(symbol);
       setCheckedTicker(symbol);
-      setTickerStatus(price == null ? "invalid" : "valid");
+      const status = price == null ? "invalid" : "valid";
+      setTickerStatus(status);
       setLivePrice(price);
       if (price != null && (overwritePrice || !pricePerShare)) setPricePerShare(String(price));
+      if (status === "invalid") toast(`"${symbol}" is not a recognised ticker`);
+      return status;
     } catch {
       setCheckedTicker(symbol);
       setTickerStatus("invalid");
       setLivePrice(null);
+      toast(`"${symbol}" is not a recognised ticker`);
+      return "invalid";
     }
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     const parsedQuantity = parseFloat(quantity);
     const parsedPrice = parseFloat(pricePerShare);
     const symbol = ticker.trim().toUpperCase();
@@ -50,8 +56,14 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
       setFormError("Enter a ticker and pick a category.");
       return;
     }
-    if (tickerStatus !== "valid" || checkedTicker !== symbol) {
-      setFormError("Enter a valid ticker symbol — it's checked automatically when you leave the field.");
+    let status = tickerStatus;
+    if (checkedTicker !== symbol || status === "idle") status = await fetchQuote(false);
+    if (status !== "valid") {
+      setFormError(
+        status === "invalid"
+          ? `"${symbol}" is not a recognised ticker.`
+          : "Enter a valid ticker symbol — it's checked automatically when you leave the field.",
+      );
       return;
     }
     if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
@@ -76,7 +88,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
     <div className="add-security-overlay" onClick={onClose}>
       <div className="add-security-panel" onClick={(e) => e.stopPropagation()}>
         <div className="add-security-header">
-          <h2>Add security</h2>
+          <h2>Add Security</h2>
           <button className="add-security-close" onClick={onClose}>
             ✕
           </button>
