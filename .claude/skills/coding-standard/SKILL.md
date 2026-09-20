@@ -1,6 +1,6 @@
 ---
 name: coding-standard
-description: "Language-agnostic coding standard for this repo: OOP design, SLAP (single level of abstraction per function), and standard naming, layout, import, and doc-comment conventions. Consult before writing, editing, or reviewing any source or test file in any language (Python, TypeScript, Java, and others), and use its checklist to catch violations."
+description: "Language-agnostic coding standard for this repo: OOP design, SLAP (single level of abstraction per function), standard naming, layout, import, and doc-comment conventions, plus which critical infrastructure decisions (dependencies, schema, API contracts, auth, providers, deployment) must be put to the owner instead of decided alone. Consult before writing, editing, or reviewing any source or test file in any language (Python, TypeScript, Java, and others), and use its checklist to catch violations."
 ---
 
 # Coding standard
@@ -22,6 +22,39 @@ language. Two ideas drive it: **OOP** (model behavior around the data it owns) a
 
 If a rule here conflicts with safety (validation, error handling, security, accessibility), safety
 wins. If it conflicts with [lean-code](../lean-code/SKILL.md), see that skill's precedence section.
+
+## Ask before deciding: critical infrastructure
+
+Some choices belong to the owner, not to you. **Stop and ask before making any of these**, even when
+the change looks small or would make the task easier:
+
+- Adding, removing, or upgrading a runtime dependency (including any chart or UI library), or the
+  language or runtime version.
+- Database schema changes, migrations, or data-retention behavior.
+- Changing an API contract that other code or clients rely on: endpoint paths, request or response
+  shapes, status codes, auth requirements.
+- Authentication, authorization, session, or secrets handling.
+- A new external service or provider (data API, cache, queue, storage), or a change to how an existing
+  one is called: caching, polling, rate limits, cost.
+- Build, CI, Docker, hosting, deployment, or environment-variable changes.
+- Project-wide config (linter, formatter, `tsconfig`) or a cross-cutting pattern (state management,
+  routing, error-handling strategy).
+
+How to ask:
+
+1. Use the AskUserQuestion tool with 2 to 4 options. Put your recommendation first, marked
+   "(Recommended)", with one sentence of trade-off per option.
+2. Batch related questions into one ask, before you build the part they affect.
+3. Keep working on everything the decision doesn't block. Don't implement the undecided part on a
+   guess, and don't quietly pick a "reversible default".
+
+What is *not* a critical decision, so just do it: local refactors, naming, UI details, tests, and
+reusing something already in the repo or standard library. When unsure which side a choice falls on,
+ask.
+
+Close every task with two short lists: **Decisions I made** (non-critical judgment calls, so they can
+be overruled) and **Decisions left to you** (anything critical you deferred or noticed but did not
+implement).
 
 ## Design: OOP
 
@@ -138,6 +171,8 @@ function processOrder(order):
 
 ## Review checklist (blocking)
 
+- [ ] No critical infrastructure decision was made without asking; deferred ones are listed for the
+      owner.
 - [ ] No public mutable state outside pure data types; behavior lives with its data.
 - [ ] No reach-through chains; no type-switch duplicated across the code.
 - [ ] Dependencies injected at I/O seams; no interface without a real seam.

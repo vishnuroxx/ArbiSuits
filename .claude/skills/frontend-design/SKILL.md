@@ -16,12 +16,21 @@ Code you write here also follows [coding-standard](../coding-standard/SKILL.md) 
 
 ## 1. Start from what exists
 
-Read the `:root` block at the top of `frontend/src/App.css` before designing. The app is a dark
-theme with these tokens: `--bg`, `--surface`, `--surface-2`, `--border`, `--accent` (lime),
-`--danger`, `--text`, `--series-1..3` (chart colors), `--nav-h`; the font is Chillax (loaded from
-Fontshare). **Extend this system; don't replace it.** No new hard-coded hex values in components: use
-a token, or add a new one to `:root` with a reason. Don't add a UI library or a second font without
-being asked.
+The design system is **Amber Ledger**, documented in `colour_palette.md` at the repo root and
+implemented as CSS custom properties at the top of `frontend/src/App.css`: a warm, editorial finance
+look with cream paper backgrounds and one amber accent. Read both before designing.
+
+- **Themes:** light on `:root`, dark on `[data-theme='dark']`. Every change must work in both.
+- **Colors:** `--bg`, `--surface`, `--surface-2`, `--border`, `--border-strong`, `--text`,
+  `--text-muted`, `--text-faint`, `--accent`, `--accent-contrast`, `--accent-soft`, `--positive`,
+  `--negative`, `--shadow`, and chart series `--series-1..3`.
+- **Type and shape:** `--font-display` (Fraunces) for headings and big numbers, `--font-body`
+  (Inter) for everything else; `--radius-sm|md|lg`; `--nav-h`.
+- **Extend this system; don't replace it.** No hard-coded hex values in components: use a token, or
+  add a new one to both theme blocks with a reason.
+- Adding a UI or chart library, or a new font, is a critical decision: ask the owner first (see
+  "Ask before deciding" in [coding-standard](../coding-standard/SKILL.md)). Hand-rolled SVG plus HTML
+  labels is the established way to draw charts here.
 
 ## 2. Pick the surface mode, then set the dials
 
@@ -77,13 +86,15 @@ Resolve conflicts in favor of the lower number.
 
 Purple-to-blue gradients; glassmorphism or glow on everything; a grid of identical rounded cards
 with an icon and a heading; emoji used as icons; a centered hero with two buttons as the default
-layout; decorative animation that carries no information; Inter/system-font-only styling with
-no hierarchy; drop shadows stacked on borders; lorem ipsum. If you notice a choice was made because
+layout; decorative animation that carries no information; flat type with no hierarchy between
+display and body; drop shadows stacked on borders; lorem ipsum. If you notice a choice was made because
 it is the usual thing, choose again on purpose.
 
 ## 6. Build, then verify once
 
 Implement, then check with the [browser-verify](../browser-verify/SKILL.md) skill. Verification is
 bounded: inspect once at desktop and mobile widths together, fix everything found in a single batch,
-confirm with at most one more pass, then stop. Also run `npm run lint`, `npm run build`, and
-`npm test` in `frontend/`. Add or update a Testing Library test for new behavior.
+confirm with at most one more pass, then stop. Check **both themes** (set
+`data-theme="dark"` on `<html>`) and, after clicking, wait for the 0.15s button transition to settle
+before judging a screenshot. Also run `npm run lint`, `npm run build`, and `npm test` in `frontend/`.
+Add or update a Testing Library test for new behavior.

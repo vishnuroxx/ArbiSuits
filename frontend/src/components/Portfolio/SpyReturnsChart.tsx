@@ -1,66 +1,78 @@
-import { formatCurrency } from "../../utils/format";
+import type { SpyChartModel } from "../../portfolio/spyChart";
 
-const H = 100;
-const PAD = 4;
+const LABEL_ALIGN_END_FROM = 75;
+const LABEL_ALIGN_START_UNTIL = 25;
 
-/** Maps a close price to a y-coordinate in viewBox units. */
-export function makeReturnsScale(closes: number[], height = H, pad = PAD) {
-  const max = Math.max(...closes);
-  const min = Math.min(...closes);
-  const span = max - min || 1;
-  const top = pad;
-  const bottom = height - pad;
-  return (price: number) => bottom - ((price - min) / span) * (bottom - top);
-}
-
-/** Maps a data index to an x-coordinate (0–100) across the fixed window. */
-export function xForIndex(index: number, count: number): number {
-  if (count <= 1) return 0;
-  return (index / (count - 1)) * 100;
+/** Keeps the marker label inside the plot: left-aligned near the left edge, right-aligned near the right. */
+function markerAlignment(x: number): "start" | "center" | "end" {
+  if (x >= LABEL_ALIGN_END_FROM) return "end";
+  if (x <= LABEL_ALIGN_START_UNTIL) return "start";
+  return "center";
 }
 
 export interface SpyReturnsChartProps {
-  dates: string[];
-  closes: number[];
+  model: SpyChartModel;
+  ariaLabel: string;
 }
 
-export default function SpyReturnsChart({ dates, closes }: SpyReturnsChartProps) {
-  const toY = makeReturnsScale(closes);
-  const points = closes.map((price, i) => `${xForIndex(i, closes.length)},${toY(price)}`).join(" ");
-
-  const firstYear = dates[0]?.slice(0, 4);
-  const lastYear = dates[dates.length - 1]?.slice(0, 4);
-  const startX = xForIndex(0, closes.length);
+export default function SpyReturnsChart({ model, ariaLabel }: SpyReturnsChartProps) {
+  const { points, yTicks, xTicks, createdMarker } = model;
+  const lastPoint = points[points.length - 1];
+  const linePoints = points.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
-    <div className="spy-returns-chart">
-      <svg
-        className="spy-returns-plot"
-        viewBox={`0 0 100 ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label="SPY price over the last 10 years"
-      >
-        <line
-          className="spy-returns-start-marker"
-          x1={startX}
-          x2={startX}
-          y1={PAD}
-          y2={H - PAD}
-          vectorEffect="non-scaling-stroke"
-        />
-        <polyline
-          className="spy-returns-line"
-          points={points}
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-        >
-          <title>{`SPY: ${formatCurrency(closes[closes.length - 1] ?? 0)}`}</title>
-        </polyline>
-      </svg>
-      <div className="spy-returns-xaxis">
-        <span>{firstYear}</span>
-        <span>{lastYear}</span>
+    <div className="spy-returns-chart" role="img" aria-label={ariaLabel}>
+      <div className="spy-returns-yaxis" aria-hidden="true">
+        {yTicks.map((tick) => (
+          <span key={tick.label} className="spy-returns-ylabel" style={{ top: `${tick.y}%` }}>
+            {tick.label}
+          </span>
+        ))}
+      </div>
+
+      <div className="spy-returns-area">
+        <svg className="spy-returns-plot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {yTicks.map((tick) => (
+            <line
+              key={tick.label}
+              className="spy-returns-grid"
+              x1={0}
+              x2={100}
+              y1={tick.y}
+              y2={tick.y}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          {createdMarker && (
+            <line
+              className="spy-returns-marker"
+              x1={createdMarker.x}
+              x2={createdMarker.x}
+              y1={0}
+              y2={100}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          <polyline className="spy-returns-line" points={linePoints} fill="none" vectorEffect="non-scaling-stroke" />
+        </svg>
+
+        {createdMarker && (
+          <span
+            className={`spy-returns-marker-label is-${markerAlignment(createdMarker.x)}`}
+            style={{ left: `${createdMarker.x}%` }}
+          >
+            portfolio created · {createdMarker.dateLabel}
+          </span>
+        )}
+        <span className="spy-returns-dot" style={{ left: `${lastPoint.x}%`, top: `${lastPoint.y}%` }} />
+      </div>
+
+      <div className="spy-returns-xaxis" aria-hidden="true">
+        {xTicks.map((tick) => (
+          <span key={tick.x} className="spy-returns-xlabel" style={{ left: `${tick.x}%` }}>
+            {tick.label}
+          </span>
+        ))}
       </div>
     </div>
   );

@@ -41,7 +41,9 @@ function App() {
 
   const [news, setNews] = useState<NewsItem[] | null>(null);
 
-  const [financials, setFinancials] = useState<Financials | null | undefined>(undefined);
+  const [financials, setFinancials] = useState<Financials | null | undefined>(
+    undefined,
+  );
 
   const [screenerData, setScreenerData] = useState(null);
 
@@ -67,7 +69,8 @@ function App() {
       setSaving(true);
       await saveSettings(settings);
     } catch (e) {
-      if (axios.isAxiosError(e) && e.response?.status === 401) setLoginOpen(true);
+      if (axios.isAxiosError(e) && e.response?.status === 401)
+        setLoginOpen(true);
       else console.log(e);
     } finally {
       setSaving(false);
@@ -114,25 +117,32 @@ function App() {
 
       const valid =
         fromScreener ||
-        (/^[A-Z.\-]{1,10}$/.test(t) && (await validateTicker(t).catch(() => true)));
+        (/^[A-Z.\-]{1,10}$/.test(t) &&
+          (await validateTicker(t).catch(() => true)));
       if (!valid) {
-        if (t === latestTicker.current) toast(`"${t}" is not a recognised ticker`);
+        if (t === latestTicker.current)
+          toast(`"${t}" is not a recognised ticker`);
         return;
       }
 
-      const value = await analyseTicker(t, fromScreener ? DEFAULT_SETTINGS : settings);
+      const value = await analyseTicker(
+        t,
+        fromScreener ? DEFAULT_SETTINGS : settings,
+      );
       if (latestTicker.current && t !== latestTicker.current) return;
 
       setData(value);
       setScreener(false);
       setScreenerData(null);
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) setLoginOpen(true);
+      if (axios.isAxiosError(error) && error.response?.status === 401)
+        setLoginOpen(true);
       else if (axios.isAxiosError(error) && error.response?.data?.detail)
         toast(error.response.data.detail);
       else console.log(error);
     } finally {
-      if (!latestTicker.current || t === latestTicker.current) setSpinner(false);
+      if (!latestTicker.current || t === latestTicker.current)
+        setSpinner(false);
     }
   }
 
@@ -144,7 +154,8 @@ function App() {
     setNews(null);
     try {
       const items = await getCompanyNews(t, days);
-      if (!latestTicker.current || t === latestTicker.current) setNews(items ?? []);
+      if (!latestTicker.current || t === latestTicker.current)
+        setNews(items ?? []);
     } catch (error) {
       if (!latestTicker.current || t === latestTicker.current) setNews([]);
       console.log(error);
@@ -159,7 +170,8 @@ function App() {
       if (!latestTicker.current || t === latestTicker.current)
         setFinancials(statements);
     } catch (error) {
-      if (!latestTicker.current || t === latestTicker.current) setFinancials(null);
+      if (!latestTicker.current || t === latestTicker.current)
+        setFinancials(null);
       console.log(error);
     }
   }
@@ -197,7 +209,9 @@ function App() {
           onSelect={(t: string) => selectTicker(t)}
         />
       ) : (
-        <PortfolioManager />
+        <div>
+          <PortfolioManager />
+        </div>
       )}
 
       {isNewsOpen && ticker && (
