@@ -1,16 +1,19 @@
-import type { PriceHistory } from "./spyChart";
+import { isPriceHistory, type PriceHistory } from "./priceHistory";
 
-const CACHE_KEY = "arbisuits.spyHistory.v1";
-
-/** How long cached SPY history counts as fresh. Daily closes change at most once per trading day. */
-export const SPY_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+/** How long cached graph data counts as fresh. Daily closes change at most once per trading day. */
+export const GRAPH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** The part of the Web Storage API the cache uses, so tests can supply a fake. */
 export type CacheStorage = Pick<Storage, "getItem" | "setItem">;
 
-export interface SpyCacheEntry {
+export interface GraphCacheEntry {
   savedAt: number;
   history: PriceHistory;
+  /**
+   * What the history was computed for, such as the holdings behind a portfolio line. Data saved for a
+   * different fingerprint is ignored. It is "" for a graph that depends on nothing (the S&P 500).
+   */
+  fingerprint: string;
 }
 
 /** Returns the browser's localStorage, or null when it is missing or blocked (private mode, site data off). */
@@ -22,53 +25,57 @@ export function browserStorage(): CacheStorage | null {
   }
 }
 
-
 /**
- * Checks if the price history data is valid
- * @param value 
- * @returns 
+ * Returns the graph data saved under `key`, or null if nothing usable is stored: missing, corrupt, the
+ * wrong shape, or saved for a different fingerprint.
+ *
+ * @param storage Where the cache lives.
+ * @param key The graph's storage key.
+ * @param fingerprint What the caller needs the data to have been computed for.
  */
-function isPriceHistory(value: unknown): value is PriceHistory {
-  if (typeof value !== "object" || value === null) return false;
-  const { dates, closes } = value as Record<string, unknown>;
-  return (
-    Array.isArray(dates) &&
-    Array.isArray(closes) &&
-    dates.length > 0 &&
-    dates.length === closes.length &&
-    dates.every((date) => typeof date === "string") &&
-    closes.every((close) => typeof close === "number" && Number.isFinite(close))
-  );
-}
-
-/** Returns the saved SPY history, or null if nothing usable is stored (missing, corrupt, or wrong shape). */
-export function readSpyCache(storage: CacheStorage): SpyCacheEntry | null {
+export function readGraphCache(storage: CacheStorage, key: string, fingerprint = ""): GraphCacheEntry | null {
   try {
-    const raw = storage.getItem(CACHE_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return null;
-    const { savedAt, history } = parsed as Record<string, unknown>;
+    const { savedAt, history, fingerprint: saved = "" } = parsed as Record<string, unknown>;
     if (typeof savedAt !== "number" || !Number.isFinite(savedAt) || !isPriceHistory(history)) return null;
-    return { savedAt, history };
+    if (saved !== fingerprint) return null;
+    return { savedAt, history, fingerprint };
   } catch {
     return null;
   }
 }
 
-/** Saves SPY history with the time it was saved. Skips invalid data and never throws (storage may be full). */
-export function writeSpyCache(storage: CacheStorage, history: PriceHistory, now: number): void {
+/**
+ * Saves graph data under `key` with the time it was saved. Skips invalid data and never throws (storage
+ * may be full).
+ *
+ * @param storage Where the cache lives.
+ * @param key The graph's storage key.
+ * @param history The points to save.
+ * @param now The current time in milliseconds.
+ * @param fingerprint What the history was computed for.
+ */
+export function writeGraphCache(
+  storage: CacheStorage,
+  key: string,
+  history: PriceHistory,
+  now: number,
+  fingerprint = "",
+): void {
   if (!isPriceHistory(history)) return;
   try {
-    const entry: SpyCacheEntry = { savedAt: now, history };
-    storage.setItem(CACHE_KEY, JSON.stringify(entry));
+    const entry: GraphCacheEntry = { savedAt: now, history, fingerprint };
+    storage.setItem(key, JSON.stringify(entry));
   } catch {
     // Storage is full or blocked; the next visit will simply fetch again.
   }
 }
 
 /** Returns whether an entry is younger than the TTL. An entry saved in the future (clock change) is not fresh. */
-export function isFresh(entry: SpyCacheEntry, now: number, ttlMs: number = SPY_CACHE_TTL_MS): boolean {
+export function isFresh(entry: GraphCacheEntry, now: number, ttlMs: number = GRAPH_CACHE_TTL_MS): boolean {
   const age = now - entry.savedAt;
   return age >= 0 && age < ttlMs;
 }

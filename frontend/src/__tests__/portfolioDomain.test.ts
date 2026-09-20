@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Security, totalValue, weightsByCategory, groupByCategory } from "../portfolio/domain";
+import {
+  Security,
+  groupByCategory,
+  holdingsFingerprint,
+  holdingsOf,
+  parseHoldings,
+  totalValue,
+  weightsByCategory,
+} from "../portfolio/domain";
 
 function makeSecurity(overrides: Partial<ConstructorParameters<typeof Security>[0]> = {}) {
   return new Security({
@@ -94,5 +102,65 @@ describe("groupByCategory", () => {
     const groups = groupByCategory(securities);
     expect(groups.get("Technology")?.map((s) => s.id)).toEqual(["1", "3"]);
     expect(groups.get("Consumer")?.map((s) => s.id)).toEqual(["2"]);
+  });
+});
+
+describe("holdingsOf", () => {
+  it("returns the shares held per ticker", () => {
+    const holdings = holdingsOf([makeSecurity({ ticker: "AAPL", quantity: 10 })]);
+    expect(holdings).toEqual([{ ticker: "AAPL", quantity: 10 }]);
+  });
+
+  it("upper-cases tickers and sums a ticker held in more than one lot", () => {
+    const holdings = holdingsOf([
+      makeSecurity({ id: "1", ticker: "aapl", quantity: 4 }),
+      makeSecurity({ id: "2", ticker: "AAPL", quantity: 6 }),
+    ]);
+    expect(holdings).toEqual([{ ticker: "AAPL", quantity: 10 }]);
+  });
+
+  it("sorts by ticker so the same portfolio always gives the same result", () => {
+    const a = holdingsOf([makeSecurity({ id: "1", ticker: "TSLA" }), makeSecurity({ id: "2", ticker: "AAPL" })]);
+    const b = holdingsOf([makeSecurity({ id: "2", ticker: "AAPL" }), makeSecurity({ id: "1", ticker: "TSLA" })]);
+    expect(a.map((h) => h.ticker)).toEqual(["AAPL", "TSLA"]);
+    expect(holdingsFingerprint(a)).toBe(holdingsFingerprint(b));
+  });
+
+  it("leaves out entries that cannot be priced: a malformed ticker, or a quantity that is not positive", () => {
+    const holdings = holdingsOf([
+      makeSecurity({ id: "1", ticker: "GOOD", quantity: 1 }),
+      makeSecurity({ id: "2", ticker: "SOME THING", quantity: 1 }),
+      makeSecurity({ id: "3", ticker: "ZERO", quantity: 0 }),
+      makeSecurity({ id: "4", ticker: "NEG", quantity: -2 }),
+      makeSecurity({ id: "5", ticker: "NAN", quantity: Number.NaN }),
+    ]);
+    expect(holdings).toEqual([{ ticker: "GOOD", quantity: 1 }]);
+  });
+
+  it("returns nothing for an empty portfolio", () => {
+    expect(holdingsOf([])).toEqual([]);
+  });
+});
+
+describe("holdings fingerprints", () => {
+  it("changes when a quantity or a ticker changes, and only then", () => {
+    const base = [{ ticker: "AAPL", quantity: 10 }];
+    expect(holdingsFingerprint(base)).toBe(holdingsFingerprint([{ ticker: "AAPL", quantity: 10 }]));
+    expect(holdingsFingerprint(base)).not.toBe(holdingsFingerprint([{ ticker: "AAPL", quantity: 11 }]));
+    expect(holdingsFingerprint(base)).not.toBe(holdingsFingerprint([{ ticker: "MSFT", quantity: 10 }]));
+  });
+
+  it("does not change when only a live price changes", () => {
+    const before = holdingsOf([makeSecurity({ livePrice: null })]);
+    const after = holdingsOf([makeSecurity({ livePrice: 187.5 })]);
+    expect(holdingsFingerprint(before)).toBe(holdingsFingerprint(after));
+  });
+
+  it("round-trips through parseHoldings", () => {
+    const holdings = [
+      { ticker: "AAPL", quantity: 10 },
+      { ticker: "TSLA", quantity: 2.5 },
+    ];
+    expect(parseHoldings(holdingsFingerprint(holdings))).toEqual(holdings);
   });
 });

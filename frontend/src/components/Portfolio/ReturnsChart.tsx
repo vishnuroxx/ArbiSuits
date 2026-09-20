@@ -1,4 +1,4 @@
-import type { SpyChartModel } from "../../portfolio/spyChart";
+import type { ChartModel } from "../../portfolio/returnsChart";
 
 const LABEL_ALIGN_END_FROM = 75;
 const LABEL_ALIGN_START_UNTIL = 25;
@@ -10,32 +10,41 @@ function markerAlignment(x: number): "start" | "center" | "end" {
   return "center";
 }
 
-export interface SpyReturnsChartProps {
-  model: SpyChartModel;
+export interface ReturnsChartProps {
+  model: ChartModel;
   ariaLabel: string;
 }
 
-export default function SpyReturnsChart({ model, ariaLabel }: SpyReturnsChartProps) {
-  const { points, yTicks, xTicks, createdMarker } = model;
-  const lastPoint = points[points.length - 1];
-  const linePoints = points.map((p) => `${p.x},${p.y}`).join(" ");
+export default function ReturnsChart({ model, ariaLabel }: ReturnsChartProps) {
+  const { lines, yTicks, xTicks, createdMarker } = model;
+  // The first line is the one the reader cares about most, so it is drawn last, on top of the others.
+  const drawOrder = [...lines];
 
   return (
-    <div className="spy-returns-chart" role="img" aria-label={ariaLabel}>
-      <div className="spy-returns-yaxis" aria-hidden="true">
+    <div className="returns-chart" role="img" aria-label={ariaLabel}>
+      <div className="returns-yaxis" aria-hidden="true">
         {yTicks.map((tick) => (
-          <span key={tick.label} className="spy-returns-ylabel" style={{ top: `${tick.y}%` }}>
+          <span
+            key={tick.label}
+            className="returns-ylabel"
+            style={{ top: `${tick.y}%` }}
+          >
             {tick.label}
           </span>
         ))}
       </div>
 
-      <div className="spy-returns-area">
-        <svg className="spy-returns-plot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <div className="returns-area">
+        <svg
+          className="returns-plot"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
           {yTicks.map((tick) => (
             <line
               key={tick.label}
-              className="spy-returns-grid"
+              className="returns-grid"
               x1={0}
               x2={100}
               y1={tick.y}
@@ -45,7 +54,7 @@ export default function SpyReturnsChart({ model, ariaLabel }: SpyReturnsChartPro
           ))}
           {createdMarker && (
             <line
-              className="spy-returns-marker"
+              className="returns-marker"
               x1={createdMarker.x}
               x2={createdMarker.x}
               y1={0}
@@ -53,23 +62,44 @@ export default function SpyReturnsChart({ model, ariaLabel }: SpyReturnsChartPro
               vectorEffect="non-scaling-stroke"
             />
           )}
-          <polyline className="spy-returns-line" points={linePoints} fill="none" vectorEffect="non-scaling-stroke" />
+          {drawOrder.map((line) => (
+            <polyline
+              key={line.id}
+              className={`returns-line is-${line.id}`}
+              points={line.points.map((p) => `${p.x},${p.y}`).join(" ")}
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
         </svg>
 
         {createdMarker && (
           <span
-            className={`spy-returns-marker-label is-${markerAlignment(createdMarker.x)}`}
+            className={`returns-marker-label is-${markerAlignment(createdMarker.x)}`}
             style={{ left: `${createdMarker.x}%` }}
           >
             portfolio created · {createdMarker.dateLabel}
           </span>
         )}
-        <span className="spy-returns-dot" style={{ left: `${lastPoint.x}%`, top: `${lastPoint.y}%` }} />
+        {drawOrder.map((line) => {
+          const last = line.points[line.points.length - 1];
+          return (
+            <span
+              key={line.id}
+              className={`returns-dot is-${line.id}`}
+              style={{ left: `${last.x}%`, top: `${last.y}%` }}
+            />
+          );
+        })}
       </div>
 
-      <div className="spy-returns-xaxis" aria-hidden="true">
+      <div className="returns-xaxis" aria-hidden="true">
         {xTicks.map((tick) => (
-          <span key={tick.x} className="spy-returns-xlabel" style={{ left: `${tick.x}%` }}>
+          <span
+            key={tick.x}
+            className="returns-xlabel"
+            style={{ left: `${tick.x}%` }}
+          >
             {tick.label}
           </span>
         ))}

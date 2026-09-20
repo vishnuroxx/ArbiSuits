@@ -42,6 +42,7 @@ Conventions:
 | `--series-3` | `#1f8a4c` | chart series 3 |
 | `--series-4` | `#3d6fc7` | chart series 4 |
 | `--series-5` | `#8a4c9e` | chart series 5 |
+| `--series-portfolio` | `#2e9bd6` | the user's portfolio line on the Analysis chart (sky blue; deeper than CSS `skyblue` so it keeps 3:1 contrast on the white card) |
 
 ## Dark mode
 
@@ -68,6 +69,7 @@ Conventions:
 | `--series-3` | `#3dd68c` | chart series 3 |
 | `--series-4` | `#6f9bf0` | chart series 4 |
 | `--series-5` | `#c084e0` | chart series 5 |
+| `--series-portfolio` | `#87ceeb` | the user's portfolio line on the Analysis chart (CSS `skyblue`) |
 
 ## Shape & elevation tokens
 
@@ -106,7 +108,7 @@ These patterns are established in [`frontend/src/App.css`](./frontend/src/App.cs
 
 **Scrollable inner lists** — when a card's content can grow unbounded (holdings list, news carousel), cap the *inner* list with `overflow-y/x: auto` and let the outer card keep a stable height, rather than letting the card grow indefinitely. Thin custom scrollbar tokens are already defined globally (`::-webkit-scrollbar-thumb: var(--border-strong)`).
 
-**Charts** — SVG line/area charts use `--series-1/2/3` for up to three series, `--border` for gridlines, `--text-faint` for axis labels, and a dashed marker line (`stroke-dasharray: 3 4`, color `--text-faint`) for annotating a specific point in time (e.g. a "portfolio created" date) — positioned at its actual data x-coordinate, not merely at the chart's edge. Donut/pie charts reuse the category color cycling above per segment, with an inset circular tag showing the aggregate total (`--font-display`, bold, centered).
+**Charts** — SVG line/area charts use `--series-1/2/3` for up to three series (the Analysis chart is the exception: your portfolio is `--series-portfolio` and the S&P 500 is `--series-2`), `--border` for gridlines, `--text-faint` for axis labels, and a dashed marker line (`stroke-dasharray: 3 4`, color `--text-faint`) for annotating a specific point in time (e.g. a "portfolio created" date) — positioned at its actual data x-coordinate, not merely at the chart's edge. Donut/pie charts reuse the category color cycling above per segment, with an inset circular tag showing the aggregate total (`--font-display`, bold, centered).
 
 **Overlays (modals, drawers, panel overlays)** — full-viewport scrim `background: rgba(0,0,0,0.5)` with `backdrop-filter: blur(4px)`; the panel itself uses `--surface`, `--radius-md` or `--radius-lg`, `--shadow`, and slides/animates in over ~0.25–0.28s with an ease-out curve (`cubic-bezier(0.16, 1, 0.3, 1)`).
 

@@ -1,5 +1,13 @@
 import { create } from "zustand";
-import { Security, totalValue, weightsByCategory, type CategoryWeight, type SecurityInit } from "./domain";
+import {
+  holdingsFingerprint,
+  holdingsOf,
+  Security,
+  totalValue,
+  weightsByCategory,
+  type CategoryWeight,
+  type SecurityInit,
+} from "./domain";
 import { loadPortfolio, savePortfolio } from "./persistence";
 
 interface PortfolioState {
@@ -44,6 +52,9 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
 export const useSecurities = () => usePortfolioStore((s) => s.securities);
 export const useTotalValue = () => usePortfolioStore((s) => totalValue(s.securities));
+
+/** Identifies the current holdings. It is a string, so it only changes when the holdings do, not on every price refresh. */
+export const useHoldingsFingerprint = () => usePortfolioStore((s) => holdingsFingerprint(holdingsOf(s.securities)));
 
 const weightsCache = new WeakMap<Security[], CategoryWeight[]>();
 

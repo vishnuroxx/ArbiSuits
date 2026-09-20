@@ -10,7 +10,7 @@ export interface AddSecurityPanelProps {
   onClose: () => void;
 }
 
-type TickerStatus = "idle" | "checking" | "valid" | "invalid";
+type TickerStatus = "idle" | "checking" | "valid" | "invalid" | "unavailable";
 
 const TICKER_SHAPE = /^[A-Za-z.-]{1,10}$/;
 
@@ -49,11 +49,12 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
       if (status === "invalid") toast(`"${symbol}" is not a recognised ticker`);
       return status;
     } catch {
-      setCheckedTicker(symbol);
-      setTickerStatus("invalid");
+      // The lookup itself failed, which says nothing about the ticker. Leave it unchecked so the next click retries.
+      setCheckedTicker(null);
+      setTickerStatus("unavailable");
       setLivePrice(null);
-      toast(`"${symbol}" is not a recognised ticker`);
-      return "invalid";
+      toast(`Couldn't check the price for "${symbol}" right now. Please try again.`);
+      return "unavailable";
     }
   }
 

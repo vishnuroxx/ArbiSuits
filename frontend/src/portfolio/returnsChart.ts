@@ -1,7 +1,4 @@
-export interface PriceHistory {
-  dates: string[];
-  closes: number[];
-}
+import type { PriceHistory } from "./priceHistory";
 
 export type RangeKey = "6M" | "1Y" | "5Y" | "10Y";
 
@@ -41,14 +38,25 @@ export interface CreatedMarker {
   dateLabel: string;
 }
 
-export interface SpyChartModel {
+/** One graph to draw: an id that names it (its color and label follow from it) and its points. */
+export interface ChartSeries {
+  id: string;
+  history: PriceHistory;
+}
+
+export interface ChartLine {
+  id: string;
   points: ChartPoint[];
+  /** Percent change from the line's first value in the window to its last. */
+  totalReturn: number;
+}
+
+export interface ChartModel {
+  lines: ChartLine[];
   yTicks: YTick[];
   xTicks: XTick[];
   /** Null when the portfolio was created before the visible window starts. */
   createdMarker: CreatedMarker | null;
-  /** Percent change from the first close in the window to the last. */
-  totalReturn: number;
 }
 
 interface TickRule {
@@ -188,42 +196,52 @@ function buildCreatedMarker(created: number, start: number, end: number): Create
 }
 
 /**
- * Returns everything the S&P 500 chart draws for one time range, or null if the range has fewer
- * than two prices to draw a line from.
+ * Returns a series' timestamps and its percent returns inside the window, measured from its first
+ * positive value, or null if fewer than two points remain.
  *
- * The window ends on the later of the last price date and `createdAt`, so a portfolio created today
- * sits at the right edge even when the market is closed. Returns are measured from the first close
- * inside the window.
+ * A value of 0 is a filled-in gap (see combine_holdings in the backend) and a return cannot be measured
+ * from zero, so the line starts at its first positive value.
+ */
+function returnsInWindow(history: PriceHistory, start: number): { times: number[]; returns: number[] } | null {
+  const times = history.dates.map(parseIsoDate);
+  const first = times.findIndex((t, i) => t >= start && history.closes[i] > 0);
+  if (first < 0 || times.length - first < 2) return null;
+  return { times: times.slice(first), returns: toReturns(history.closes.slice(first)) };
+}
+
+/**
+ * Returns everything the chart draws for one time range, or null if no series has two points to draw.
  *
- * @param history Daily closes, oldest first, with dates as YYYY-MM-DD.
+ * All lines share one time axis and one y axis. The window ends on the later of the newest price date
+ * and `createdAt`, so a portfolio created today sits at the right edge even when the market is closed.
+ * Each line's returns are measured from its own first value in the window.
+ *
+ * @param series The graphs to draw, each with dates as YYYY-MM-DD, oldest first.
  * @param range The time range to show.
  * @param createdAt The date the portfolio was created, as YYYY-MM-DD.
  */
-export function buildSpyChartModel(history: PriceHistory, range: RangeKey, createdAt: string): SpyChartModel | null {
-  const lastDate = history.dates[history.dates.length - 1];
-  if (!lastDate) return null;
-
+export function buildChartModel(series: ChartSeries[], range: RangeKey, createdAt: string): ChartModel | null {
   const created = parseIsoDate(createdAt);
-  const end = Math.max(parseIsoDate(lastDate), created);
+  const lastDates = series.flatMap(({ history }) => history.dates.slice(-1));
+  const end = Math.max(created, ...lastDates.map(parseIsoDate));
   const months = RANGE_OPTIONS.find((option) => option.key === range)?.months ?? 0;
   const start = shiftMonths(end, -months);
 
-  const times = history.dates.map(parseIsoDate);
-  const firstInWindow = times.findIndex((t) => t >= start);
-  if (firstInWindow < 0 || times.length - firstInWindow < 2) return null;
+  const visible = series.flatMap(({ id, history }) => {
+    const inWindow = returnsInWindow(history, start);
+    return inWindow ? [{ id, ...inWindow }] : [];
+  });
+  if (visible.length === 0) return null;
 
-  const windowTimes = times.slice(firstInWindow);
-  const closes = history.closes.slice(firstInWindow);
-  if (!(closes[0] > 0)) return null;
-
-  const returns = toReturns(closes);
-  const { ticks, toY } = buildYAxis(returns);
-
+  const { ticks, toY } = buildYAxis(visible.flatMap(({ returns }) => returns));
   return {
-    points: windowTimes.map((t, i) => ({ x: ((t - start) / (end - start)) * 100, y: toY(returns[i]) })),
+    lines: visible.map(({ id, times, returns }) => ({
+      id,
+      points: times.map((t, i) => ({ x: ((t - start) / (end - start)) * 100, y: toY(returns[i]) })),
+      totalReturn: returns[returns.length - 1],
+    })),
     yTicks: ticks,
     xTicks: buildXTicks(range, start, end),
     createdMarker: buildCreatedMarker(created, start, end),
-    totalReturn: returns[returns.length - 1],
   };
 }
