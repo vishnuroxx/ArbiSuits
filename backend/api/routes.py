@@ -16,7 +16,14 @@ from ..models.backtestingModels import AnalyseRequest, Settings
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric, UserSettings
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..portfolio.sources import QuoteProviderError, fetch_finnhub_quote, fetch_spy_history
+from ..portfolio.schemas import PortfolioHistoryRequest
+from ..portfolio.sources import (
+    PriceHistoryError,
+    QuoteProviderError,
+    fetch_finnhub_quote,
+    fetch_portfolio_history,
+    fetch_spy_history,
+)
 from ..utils import analyseAndStore, resultToResponse
 
 logger = logging.getLogger(__name__)
@@ -97,6 +104,20 @@ async def financials(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]
 async def spy_history(request: Request):
     """10-year daily SPY close prices for the Stock Graph Returns component. Public market data — no auth required."""
     return await fetch_spy_history()
+
+
+@router.post("/portfolio/history", dependencies=[Depends(verify_origin)])
+@limiter.limit("10/minute")
+async def portfolio_history(request: Request, body: PortfolioHistoryRequest):
+    """10-year daily total value of the given holdings, oldest first, for the portfolio line on the chart.
+
+    A ticker Yahoo has no data for is invalid and counts as zero. A 502 means Yahoo could not be reached.
+    """
+    try:
+        return await fetch_portfolio_history(body.holdings)
+    except PriceHistoryError as exc:
+        logger.warning("Portfolio history failed: %s", exc)
+        raise HTTPException(502, "Couldn't load price history right now. Please try again.")
 
 
 @router.get("/portfolio/quote/{ticker}", dependencies=[Depends(verify_origin)])
