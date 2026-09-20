@@ -153,6 +153,8 @@ function processOrder(order):
 ## Comments and doc comments
 
 - Comments explain **why**, not what. English, American spelling. Indent to match the code.
+- No AI attribution or watermarks in code, comments, commit messages, pull request text, or docs
+  (no `Co-Authored-By: Claude` trailer, no "Generated with" line). See `CLAUDE.md` at the repo root.
 - Doc-comment every public class, function, and method. Exceptions: trivial getters/setters, overrides
   whose parent docs apply (use the language's inherit mechanism), and test code.
 - The summary is a third-person phrase: "Returns …", "Adds …", "Sends …". Not "Return", not "Get".
@@ -187,6 +189,7 @@ function processOrder(order):
 - [ ] Errors are specific and never swallowed.
 - [ ] Every public API has a doc comment: third-person summary, all-or-none parameters, punctuation.
 - [ ] Comments say why, are in English (American spelling), and match the code's indent.
+- [ ] No AI attribution anywhere: code, commit message, PR text, or docs.
 - [ ] Tests named `unit_scenario_expected`, arranged/acted/asserted, deterministic.
 
 ## Existing code

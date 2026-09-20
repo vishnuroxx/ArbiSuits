@@ -1,112 +1,59 @@
-// Tests for the SPY history loader: fresh cache, stale cache, no cache, failures. Storage and clock are injected.
-import { describe, expect, it, vi } from "vitest";
+// Tests for the S&P 500 loader: it is the generic loader plus the S&P 500's own cache key and fetcher.
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api", () => ({ getSpyHistory: vi.fn() }));
+const { getSpyHistory } = vi.hoisted(() => ({ getSpyHistory: vi.fn() }));
+vi.mock("../api", () => ({ getSpyHistory, getPortfolioHistory: vi.fn() }));
 
-import { loadSpyHistory } from "../portfolio/loadSpyHistory";
-import { readSpyCache, SPY_CACHE_TTL_MS, writeSpyCache, type CacheStorage } from "../portfolio/spyCache";
-import type { PriceHistory } from "../portfolio/spyChart";
+import { readGraphCache, type CacheStorage } from "../portfolio/graphCache";
+import { loadSpyHistory, SPY_CACHE_KEY } from "../portfolio/loadSpyHistory";
+import type { PriceHistory } from "../portfolio/priceHistory";
 
 const NOW = Date.UTC(2026, 8, 20, 12);
-const OLD: PriceHistory = { dates: ["2026-09-01", "2026-09-02"], closes: [600, 610] };
-const NEW: PriceHistory = { dates: ["2026-09-17", "2026-09-18"], closes: [640, 650] };
+const HISTORY: PriceHistory = { dates: ["2026-09-17", "2026-09-18"], closes: [640, 650] };
 
-function fakeStorage(): CacheStorage {
+function fakeStorage(): CacheStorage & { items: Map<string, string> } {
   const items = new Map<string, string>();
-  return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
+  return { items, getItem: (key) => items.get(key) ?? null, setItem: (key, value) => void items.set(key, value) };
 }
 
-/** A storage that already holds `history`, saved `ageMs` before NOW. */
-function storageWithCache(history: PriceHistory, ageMs: number): CacheStorage {
-  const storage = fakeStorage();
-  writeSpyCache(storage, history, NOW - ageMs);
-  return storage;
-}
+beforeEach(() => {
+  getSpyHistory.mockReset();
+});
 
-function run(options: Parameters<typeof loadSpyHistory>[1]) {
-  const delivered: PriceHistory[] = [];
-  const done = loadSpyHistory((history) => delivered.push(history), { now: () => NOW, ...options });
-  return { delivered, done };
-}
-
-describe("loadSpyHistory with no cache", () => {
-  it("fetches, delivers the result once, and saves it for next time", async () => {
+describe("loadSpyHistory", () => {
+  it("fetches with the API's getSpyHistory by default and caches under the S&P 500 key", async () => {
+    getSpyHistory.mockResolvedValue(HISTORY);
     const storage = fakeStorage();
-    const fetchHistory = vi.fn().mockResolvedValue(NEW);
-    const { delivered, done } = run({ storage, fetchHistory });
-    await done;
+    const delivered: PriceHistory[] = [];
+
+    await loadSpyHistory((history) => delivered.push(history), { storage, now: () => NOW });
+
+    expect(getSpyHistory).toHaveBeenCalledTimes(1);
+    expect(delivered).toEqual([HISTORY]);
+    expect([...storage.items.keys()]).toEqual([SPY_CACHE_KEY]);
+    expect(readGraphCache(storage, SPY_CACHE_KEY)?.history).toEqual(HISTORY);
+  });
+
+  it("keeps the key it had before the cache was generalised", () => {
+    expect(SPY_CACHE_KEY).toBe("arbisuits.spyHistory.v1");
+  });
+
+  it("still uses data a returning visitor saved in the old format", async () => {
+    const storage = fakeStorage();
+    storage.setItem(SPY_CACHE_KEY, JSON.stringify({ savedAt: NOW - 1000, history: HISTORY }));
+    const delivered: PriceHistory[] = [];
+
+    await loadSpyHistory((history) => delivered.push(history), { storage, now: () => NOW });
+
+    expect(delivered).toEqual([HISTORY]);
+    expect(getSpyHistory).not.toHaveBeenCalled();
+  });
+
+  it("uses an injected fetcher instead of the API when one is given", async () => {
+    const fetchHistory = vi.fn().mockResolvedValue(HISTORY);
+    await loadSpyHistory(() => {}, { storage: null, fetchHistory });
 
     expect(fetchHistory).toHaveBeenCalledTimes(1);
-    expect(delivered).toEqual([NEW]);
-    expect(readSpyCache(storage)).toEqual({ savedAt: NOW, history: NEW });
-  });
-
-  it("rejects when the fetch fails, so the caller can show an error", async () => {
-    const { delivered, done } = run({ storage: fakeStorage(), fetchHistory: vi.fn().mockRejectedValue(new Error("down")) });
-    await expect(done).rejects.toThrow("down");
-    expect(delivered).toEqual([]);
-  });
-
-  it("treats a corrupt cache entry as no cache", async () => {
-    const storage: CacheStorage = { getItem: () => "{not json", setItem: () => {} };
-    const fetchHistory = vi.fn().mockResolvedValue(NEW);
-    const { delivered, done } = run({ storage, fetchHistory });
-    await done;
-
-    expect(fetchHistory).toHaveBeenCalledTimes(1);
-    expect(delivered).toEqual([NEW]);
-  });
-});
-
-describe("loadSpyHistory with a fresh cache", () => {
-  it("delivers the cached data and makes no network request", async () => {
-    const fetchHistory = vi.fn().mockResolvedValue(NEW);
-    const { delivered, done } = run({ storage: storageWithCache(OLD, SPY_CACHE_TTL_MS - 1), fetchHistory });
-    await done;
-
-    expect(delivered).toEqual([OLD]);
-    expect(fetchHistory).not.toHaveBeenCalled();
-  });
-});
-
-describe("loadSpyHistory with a stale cache", () => {
-  it("delivers the cached data first, then the refreshed data, and saves the refresh", async () => {
-    const storage = storageWithCache(OLD, SPY_CACHE_TTL_MS);
-    const fetchHistory = vi.fn().mockResolvedValue(NEW);
-    const { delivered, done } = run({ storage, fetchHistory });
-    await done;
-
-    expect(fetchHistory).toHaveBeenCalledTimes(1);
-    expect(delivered).toEqual([OLD, NEW]);
-    expect(readSpyCache(storage)).toEqual({ savedAt: NOW, history: NEW });
-  });
-
-  it("delivers the cached data immediately, before the refresh finishes", async () => {
-    let finishFetch!: (history: PriceHistory) => void;
-    const fetchHistory = vi.fn(() => new Promise<PriceHistory>((resolve) => (finishFetch = resolve)));
-    const { delivered, done } = run({ storage: storageWithCache(OLD, SPY_CACHE_TTL_MS), fetchHistory });
-
-    expect(delivered).toEqual([OLD]);
-    finishFetch(NEW);
-    await done;
-    expect(delivered).toEqual([OLD, NEW]);
-  });
-
-  it("keeps the cached data and does not reject when the refresh fails", async () => {
-    const fetchHistory = vi.fn().mockRejectedValue(new Error("offline"));
-    const { delivered, done } = run({ storage: storageWithCache(OLD, SPY_CACHE_TTL_MS * 5), fetchHistory });
-
-    await expect(done).resolves.toBeUndefined();
-    expect(delivered).toEqual([OLD]);
-  });
-});
-
-describe("loadSpyHistory with caching unavailable", () => {
-  it("still fetches and delivers when storage is null (private mode, blocked)", async () => {
-    const fetchHistory = vi.fn().mockResolvedValue(NEW);
-    const { delivered, done } = run({ storage: null, fetchHistory });
-    await done;
-
-    expect(delivered).toEqual([NEW]);
+    expect(getSpyHistory).not.toHaveBeenCalled();
   });
 });

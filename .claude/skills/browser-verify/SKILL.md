@@ -51,6 +51,11 @@ Use the accessibility snapshot as the primary tool; it is faster and more reliab
   what you do.
 - **Don't use `browser_evaluate` or run scripts** to change app state to make a check pass; drive the
   UI the way a user would.
+- **Never stop a process you did not start.** The user may already be running servers on 5173 or
+  8000. Before starting anything, check with `lsof -ti tcp:<port> -sTCP:LISTEN`. If a port is taken,
+  use the existing server as is, or start yours on another port (for a backend on another port, set
+  `ALLOWED_ORIGINS` to your frontend's origin). Record the PIDs you start and stop only those, one at
+  a time (in zsh, an unquoted `$PIDS` variable is not split into separate arguments).
 - **Clean up.** `browser_close`, and stop the dev server and containers you started
   (`docker compose -f backend/docker-compose.yml down`).
 

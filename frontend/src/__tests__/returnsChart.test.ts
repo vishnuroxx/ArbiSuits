@@ -1,25 +1,36 @@
 import { describe, expect, it } from "vitest";
+import type { PriceHistory } from "../portfolio/priceHistory";
 import {
-  buildSpyChartModel,
+  buildChartModel,
   formatSignedPercent,
   niceTicks,
   todayIso,
-  type PriceHistory,
-} from "../portfolio/spyChart";
+  type ChartModel,
+  type RangeKey,
+} from "../portfolio/returnsChart";
 
 const LAST_DATE = "2026-09-18";
 const DAY_MS = 86_400_000;
 
-/** Weekly closes ending on LAST_DATE, oldest first, rising by 1 each week from 100 (or falling if `falling`). */
-function makeHistory(weeks = 522, falling = false): PriceHistory {
+/** Weekly points ending on LAST_DATE, oldest first. `closeAt(i)` is the value i weeks after the first point. */
+function weekly(closeAt: (i: number) => number, weeks = 522): PriceHistory {
   const end = Date.UTC(2026, 8, 18);
   const dates: string[] = [];
   const closes: number[] = [];
   for (let k = weeks; k >= 0; k--) {
     dates.push(new Date(end - k * 7 * DAY_MS).toISOString().slice(0, 10));
-    closes.push(falling ? 1000 - (weeks - k) : 100 + (weeks - k));
+    closes.push(closeAt(weeks - k));
   }
   return { dates, closes };
+}
+
+/** Rising by 1 each week from 100 (or falling by 1 from 1000 if `falling`). */
+function makeHistory(weeks = 522, falling = false): PriceHistory {
+  return weekly((i) => (falling ? 1000 - i : 100 + i), weeks);
+}
+
+function spyModel(history: PriceHistory, range: RangeKey = "6M", createdAt = LAST_DATE): ChartModel {
+  return buildChartModel([{ id: "spy", history }], range, createdAt)!;
 }
 
 describe("niceTicks", () => {
@@ -71,73 +82,66 @@ describe("todayIso", () => {
   });
 });
 
-describe("buildSpyChartModel window", () => {
+describe("buildChartModel window", () => {
   it("keeps only the prices inside the selected range", () => {
-    const model = buildSpyChartModel(makeHistory(), "6M", LAST_DATE)!;
-    expect(model.points).toHaveLength(27);
-    expect(model.points[model.points.length - 1].x).toBe(100);
+    const { points } = spyModel(makeHistory()).lines[0];
+    expect(points).toHaveLength(27);
+    expect(points[points.length - 1].x).toBe(100);
   });
 
   it("shows more history for longer ranges", () => {
     const history = makeHistory();
-    const sizes = (["6M", "1Y", "5Y", "10Y"] as const).map(
-      (range) => buildSpyChartModel(history, range, LAST_DATE)!.points.length,
-    );
+    const sizes = (["6M", "1Y", "5Y", "10Y"] as const).map((range) => spyModel(history, range).lines[0].points.length);
     expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
     expect(new Set(sizes).size).toBe(4);
   });
 
   it("measures return from the first close inside the window", () => {
     const history = makeHistory();
-    const model = buildSpyChartModel(history, "6M", LAST_DATE)!;
     const n = history.closes.length;
     const expected = (history.closes[n - 1] / history.closes[n - 27] - 1) * 100;
-    expect(model.totalReturn).toBeCloseTo(expected, 6);
+    expect(spyModel(history).lines[0].totalReturn).toBeCloseTo(expected, 6);
   });
 
   it("returns null when there is no history", () => {
-    expect(buildSpyChartModel({ dates: [], closes: [] }, "6M", LAST_DATE)).toBeNull();
+    expect(buildChartModel([{ id: "spy", history: { dates: [], closes: [] } }], "6M", LAST_DATE)).toBeNull();
   });
 
   it("returns null when the window holds fewer than two prices", () => {
-    expect(buildSpyChartModel({ dates: [LAST_DATE], closes: [100] }, "6M", LAST_DATE)).toBeNull();
+    expect(buildChartModel([{ id: "spy", history: { dates: [LAST_DATE], closes: [100] } }], "6M", LAST_DATE)).toBeNull();
   });
 });
 
-describe("buildSpyChartModel y axis", () => {
+describe("buildChartModel y axis", () => {
   it("always includes a 0% baseline and starts the line on it", () => {
     for (const falling of [false, true]) {
-      const model = buildSpyChartModel(makeHistory(522, falling), "6M", LAST_DATE)!;
+      const model = spyModel(makeHistory(522, falling));
       const baseline = model.yTicks.find((tick) => tick.label === "0%")!;
       expect(baseline).toBeDefined();
-      expect(model.points[0].y).toBeCloseTo(baseline.y, 6);
+      expect(model.lines[0].points[0].y).toBeCloseTo(baseline.y, 6);
     }
   });
 
   it("labels gains with a plus sign and losses with a minus sign", () => {
-    const rising = buildSpyChartModel(makeHistory(), "6M", LAST_DATE)!;
-    const falling = buildSpyChartModel(makeHistory(522, true), "6M", LAST_DATE)!;
-    expect(rising.yTicks.some((tick) => tick.label.startsWith("+"))).toBe(true);
-    expect(falling.yTicks.some((tick) => tick.label.startsWith("-"))).toBe(true);
+    expect(spyModel(makeHistory()).yTicks.some((tick) => tick.label.startsWith("+"))).toBe(true);
+    expect(spyModel(makeHistory(522, true)).yTicks.some((tick) => tick.label.startsWith("-"))).toBe(true);
   });
 
   it("fits the axis to the data instead of reaching down to the next round step", () => {
-    const model = buildSpyChartModel(makeHistory(), "10Y", LAST_DATE)!;
+    const model = spyModel(makeHistory(), "10Y");
     const baseline = model.yTicks.find((tick) => tick.label === "0%")!;
     expect(model.yTicks.some((tick) => tick.label.startsWith("-"))).toBe(false);
     expect(baseline.y).toBeGreaterThan(90);
   });
 
   it("puts higher returns nearer the top", () => {
-    const model = buildSpyChartModel(makeHistory(), "6M", LAST_DATE)!;
-    const ys = model.points.map((p) => p.y);
+    const ys = spyModel(makeHistory()).lines[0].points.map((p) => p.y);
     expect(ys[ys.length - 1]).toBeLessThan(ys[0]);
   });
 });
 
-describe("buildSpyChartModel x axis", () => {
-  const labelsFor = (range: "6M" | "1Y" | "5Y" | "10Y") =>
-    buildSpyChartModel(makeHistory(), range, LAST_DATE)!.xTicks.map((tick) => tick.label);
+describe("buildChartModel x axis", () => {
+  const labelsFor = (range: RangeKey) => spyModel(makeHistory(), range).xTicks.map((tick) => tick.label);
 
   it("labels 6 months by month", () => {
     expect(labelsFor("6M")).toEqual(["Apr", "May", "Jun", "Jul", "Aug", "Sep"]);
@@ -156,38 +160,145 @@ describe("buildSpyChartModel x axis", () => {
   });
 
   it("orders ticks left to right, inside the plot", () => {
-    const xs = buildSpyChartModel(makeHistory(), "1Y", LAST_DATE)!.xTicks.map((tick) => tick.x);
+    const xs = spyModel(makeHistory(), "1Y").xTicks.map((tick) => tick.x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
     expect(xs.every((x) => x >= 0 && x <= 100)).toBe(true);
   });
 });
 
-describe("buildSpyChartModel portfolio-created marker", () => {
+describe("buildChartModel portfolio-created marker", () => {
   it("sits at the right edge when the portfolio was created on the last price date", () => {
-    const marker = buildSpyChartModel(makeHistory(), "6M", LAST_DATE)!.createdMarker!;
+    const marker = spyModel(makeHistory()).createdMarker!;
     expect(marker.x).toBe(100);
     expect(marker.dateLabel).toBe("Sep 2026");
   });
 
   it("stays at the right edge when today is after the last price date (market closed)", () => {
-    const model = buildSpyChartModel(makeHistory(), "6M", "2026-09-20")!;
+    const model = spyModel(makeHistory(), "6M", "2026-09-20");
+    const { points } = model.lines[0];
     expect(model.createdMarker!.x).toBe(100);
-    expect(model.points[model.points.length - 1].x).toBeLessThan(100);
+    expect(points[points.length - 1].x).toBeLessThan(100);
   });
 
   it("sits at the creation date when it falls inside the window", () => {
-    const marker = buildSpyChartModel(makeHistory(), "6M", "2026-06-15")!.createdMarker!;
+    const marker = spyModel(makeHistory(), "6M", "2026-06-15").createdMarker!;
     expect(marker.x).toBeCloseTo((89 / 184) * 100, 1);
     expect(marker.dateLabel).toBe("Jun 2026");
   });
 
   it("is hidden when the portfolio was created before the window starts", () => {
-    const model = buildSpyChartModel(makeHistory(), "6M", "2020-01-01")!;
-    expect(model.createdMarker).toBeNull();
+    expect(spyModel(makeHistory(), "6M", "2020-01-01").createdMarker).toBeNull();
   });
 
   it("is shown on a longer range that reaches back to the creation date", () => {
-    const model = buildSpyChartModel(makeHistory(), "10Y", "2020-01-01")!;
-    expect(model.createdMarker!.dateLabel).toBe("Jan 2020");
+    expect(spyModel(makeHistory(), "10Y", "2020-01-01").createdMarker!.dateLabel).toBe("Jan 2020");
+  });
+});
+
+describe("buildChartModel with several series", () => {
+  const spy = makeHistory(); // +4.4% over the last six months
+  // Flat at 100, then climbing 20 a week through the six-month window: +520%.
+  const portfolio = weekly((i) => (i < 496 ? 100 : 100 + (i - 496) * 20));
+
+  const both = () =>
+    buildChartModel(
+      [
+        { id: "portfolio", history: portfolio },
+        { id: "spy", history: spy },
+      ],
+      "6M",
+      LAST_DATE,
+    )!;
+
+  it("draws one line per series, in the order given", () => {
+    expect(both().lines.map((line) => line.id)).toEqual(["portfolio", "spy"]);
+  });
+
+  it("measures each line's return from its own first value", () => {
+    const [portfolioLine, spyLine] = both().lines;
+    expect(portfolioLine.totalReturn).toBeCloseTo(520, 6);
+    expect(spyLine.totalReturn).toBeCloseTo((622 / 596 - 1) * 100, 6);
+  });
+
+  it("uses one y axis that fits every line", () => {
+    const model = both();
+    const [portfolioLine, spyLine] = model.lines;
+    const ys = model.lines.flatMap((line) => line.points.map((p) => p.y));
+
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(100);
+    expect(portfolioLine.points[portfolioLine.points.length - 1].y).toBeLessThan(spyLine.points[spyLine.points.length - 1].y);
+    expect(Math.max(...model.yTicks.map((tick) => Number.parseFloat(tick.label)))).toBeGreaterThanOrEqual(400);
+  });
+
+  it("starts every line on the 0% gridline", () => {
+    const model = both();
+    const baseline = model.yTicks.find((tick) => tick.label === "0%")!;
+    for (const line of model.lines) expect(line.points[0].y).toBeCloseTo(baseline.y, 6);
+  });
+
+  it("puts the lines on one shared time axis", () => {
+    const [portfolioLine, spyLine] = both().lines;
+    expect(portfolioLine.points.map((p) => p.x)).toEqual(spyLine.points.map((p) => p.x));
+  });
+
+  it("starts a line whose early values were filled with zero at its first positive value", () => {
+    const lateStarter = weekly((i) => (i < 510 ? 0 : 200 + (i - 510)));
+    const [lateLine, spyLine] = buildChartModel(
+      [
+        { id: "portfolio", history: lateStarter },
+        { id: "spy", history: spy },
+      ],
+      "6M",
+      LAST_DATE,
+    )!.lines;
+
+    expect(lateLine.points[0].x).toBeGreaterThan(spyLine.points[0].x);
+    expect(lateLine.totalReturn).toBeCloseTo((212 / 200 - 1) * 100, 6);
+  });
+
+  it("leaves out a series with fewer than two usable points and still draws the others", () => {
+    const model = buildChartModel(
+      [
+        { id: "portfolio", history: { dates: [LAST_DATE], closes: [100] } },
+        { id: "spy", history: spy },
+      ],
+      "6M",
+      LAST_DATE,
+    )!;
+    expect(model.lines.map((line) => line.id)).toEqual(["spy"]);
+  });
+
+  it("leaves out a series that never has a positive value", () => {
+    const model = buildChartModel(
+      [
+        { id: "portfolio", history: weekly(() => 0) },
+        { id: "spy", history: spy },
+      ],
+      "6M",
+      LAST_DATE,
+    )!;
+    expect(model.lines.map((line) => line.id)).toEqual(["spy"]);
+  });
+
+  it("ends the window at the newest date of any series", () => {
+    const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY_MS).toISOString().slice(0, 10);
+    const newer: PriceHistory = { dates: spy.dates.map((date) => addDays(date, 7)), closes: spy.closes };
+    const [newerLine, spyLine] = buildChartModel(
+      [
+        { id: "portfolio", history: newer },
+        { id: "spy", history: spy },
+      ],
+      "6M",
+      LAST_DATE,
+    )!.lines;
+
+    expect(newerLine.points[newerLine.points.length - 1].x).toBe(100);
+    expect(spyLine.points[spyLine.points.length - 1].x).toBeLessThan(100);
+  });
+
+  it("returns null when no series has anything to draw", () => {
+    expect(buildChartModel([], "6M", LAST_DATE)).toBeNull();
+    expect(buildChartModel([{ id: "portfolio", history: { dates: [], closes: [] } }], "6M", LAST_DATE)).toBeNull();
   });
 });

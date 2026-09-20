@@ -78,3 +78,37 @@ export function groupByCategory(securities: Security[]): Map<string, Security[]>
 export function orderedCategories(securities: Security[]): string[] {
   return [...new Set(securities.map((s) => s.category))];
 }
+
+/** How many shares of one ticker are held. This is what gets priced to draw the portfolio line. */
+export interface Holding {
+  ticker: string;
+  quantity: number;
+}
+
+const TICKER_SHAPE = /^[A-Za-z.-]{1,10}$/;
+
+/**
+ * Returns the shares held per ticker: tickers upper-cased, repeated tickers summed, sorted by ticker.
+ * Entries that cannot be priced (a malformed ticker, a quantity that is not a positive number) are left out.
+ */
+export function holdingsOf(securities: Security[]): Holding[] {
+  const quantities = new Map<string, number>();
+  for (const { ticker, quantity } of securities) {
+    const symbol = ticker.trim().toUpperCase();
+    if (!TICKER_SHAPE.test(symbol) || !Number.isFinite(quantity) || quantity <= 0) continue;
+    quantities.set(symbol, (quantities.get(symbol) ?? 0) + quantity);
+  }
+  return [...quantities.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([ticker, quantity]) => ({ ticker, quantity }));
+}
+
+/** Returns a stable string that identifies a set of holdings, so cached data can tell when it is out of date. */
+export function holdingsFingerprint(holdings: Holding[]): string {
+  return JSON.stringify(holdings);
+}
+
+/** Returns the holdings that a fingerprint from holdingsFingerprint was made from. */
+export function parseHoldings(fingerprint: string): Holding[] {
+  return JSON.parse(fingerprint) as Holding[];
+}

@@ -1,5 +1,5 @@
 // Tests for AddSecurityPanel: input validation, category dedup, and quote-lookup error states.
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -113,14 +113,37 @@ describe("AddSecurityPanel validation", () => {
     expect(await screen.findByRole("button", { name: "Use current price" })).toBeEnabled();
   });
 
-  it("blocks 'Add to portfolio' and toasts when the quote lookup errors", async () => {
+  it("blocks 'Add to portfolio' and says the price could not be checked when the quote lookup errors", async () => {
     getQuote.mockRejectedValue(new Error("network error"));
     const { onSubmit } = renderPanel(["Stocks"]);
     await fillValidForm();
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith('"AAPL" is not a recognised ticker');
+    expect(toast).toHaveBeenCalledWith('Couldn\'t check the price for "AAPL" right now. Please try again.');
+  });
+
+  it("does not call a failed lookup an unrecognised ticker", async () => {
+    getQuote.mockRejectedValue(new Error("Request failed with status code 502"));
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
+
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(toast).not.toHaveBeenCalledWith(expect.stringContaining("not a recognised ticker"));
+  });
+
+  it("checks again on the next click after a failed lookup", async () => {
+    getQuote.mockRejectedValueOnce(new Error("502")).mockResolvedValueOnce(150);
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
+
+    expect(getQuote).toHaveBeenCalledTimes(2);
+    expect(await screen.findByDisplayValue("150")).toBeInTheDocument();
   });
 
   it("re-validates and blocks submit when the ticker was edited to something nonexistent since the last check", async () => {

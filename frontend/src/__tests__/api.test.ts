@@ -9,6 +9,7 @@ import {
   analyseTicker,
   getCompanyNews,
   getMe,
+  getPortfolioHistory,
   getScreenerData,
   getSettings,
   login,
@@ -57,6 +58,18 @@ describe("api client", () => {
     get.mockResolvedValue({ data: { valid: false } });
     expect(await validateTicker("ZZZZQ")).toBe(false);
     expect(get).toHaveBeenCalledWith("/validateTicker/ZZZZQ");
+  });
+
+  it("getPortfolioHistory posts the holdings and returns the combined history", async () => {
+    const history = { dates: ["2026-09-18"], closes: [5182.65] };
+    post.mockResolvedValue({ data: history });
+    const holdings = [
+      { ticker: "AAPL", quantity: 10 },
+      { ticker: "TSLA", quantity: 5 },
+    ];
+
+    expect(await getPortfolioHistory(holdings)).toEqual(history);
+    expect(post).toHaveBeenCalledWith("/portfolio/history", { holdings }, expect.objectContaining({ timeout: expect.any(Number) }));
   });
 
   it("register defaults a missing username to null", async () => {

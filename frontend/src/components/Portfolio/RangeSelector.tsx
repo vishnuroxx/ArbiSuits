@@ -1,4 +1,4 @@
-import { RANGE_OPTIONS, type RangeKey } from "../../portfolio/spyChart";
+import { RANGE_OPTIONS, type RangeKey } from "../../portfolio/returnsChart";
 
 export interface RangeSelectorProps {
   value: RangeKey;
