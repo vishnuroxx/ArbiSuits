@@ -1,5 +1,4 @@
 import { useState } from "react";
-import axios from "axios";
 import { getQuote } from "../../api";
 import type { SecurityInit } from "../../portfolio/domain";
 import CategoryPicker from "./CategoryPicker";
@@ -10,7 +9,7 @@ export interface AddSecurityPanelProps {
   onClose: () => void;
 }
 
-type TickerStatus = "idle" | "checking" | "valid" | "invalid" | "unauthorized";
+type TickerStatus = "idle" | "checking" | "valid" | "invalid";
 
 export default function AddSecurityPanel({ existingCategories, onSubmit, onClose }: AddSecurityPanelProps) {
   const [ticker, setTicker] = useState("");
@@ -36,10 +35,9 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
       setTickerStatus(price == null ? "invalid" : "valid");
       setLivePrice(price);
       if (price != null && (overwritePrice || !pricePerShare)) setPricePerShare(String(price));
-    } catch (err) {
+    } catch {
       setCheckedTicker(symbol);
-      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      setTickerStatus(status === 401 ? "unauthorized" : "invalid");
+      setTickerStatus("invalid");
       setLivePrice(null);
     }
   }
@@ -52,7 +50,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
       setFormError("Enter a ticker and pick a category.");
       return;
     }
-    if (tickerStatus !== "unauthorized" && (tickerStatus !== "valid" || checkedTicker !== symbol)) {
+    if (tickerStatus !== "valid" || checkedTicker !== symbol) {
       setFormError("Enter a valid ticker symbol — it's checked automatically when you leave the field.");
       return;
     }
@@ -102,9 +100,6 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
             {tickerStatus === "valid" && <span className="add-security-ticker-status valid">✓ Valid</span>}
             {tickerStatus === "invalid" && <span className="add-security-ticker-status invalid">✕ Not found</span>}
           </div>
-          {tickerStatus === "unauthorized" && (
-            <p className="add-security-hint">Log in to verify tickers — you can still enter one manually.</p>
-          )}
 
           <label htmlFor="asp-qty">Quantity</label>
           <input

@@ -97,7 +97,7 @@ async def spy_history(request: Request):
     return await fetch_spy_history()
 
 
-@router.get("/portfolio/quote/{ticker}", dependencies=[Depends(get_current_user)])
+@router.get("/portfolio/quote/{ticker}")
 @limiter.limit("30/minute")
 async def portfolio_quote(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
     """Live last price for a security being added to the portfolio, or null if unavailable."""

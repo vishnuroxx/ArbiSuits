@@ -28,7 +28,7 @@ export default function SecurityCardView({ security, onDelete, onRefreshPrice }:
     <div className="security-card">
       <span className="security-ticker">{security.ticker}</span>
       <div className="security-field">
-        <span className="k">Avg cost</span>
+        <span className="k">Entry Price</span>
         <span className="v">{formatCurrency(security.avgCostPerShare())}</span>
       </div>
       <div className="security-field">
@@ -40,7 +40,7 @@ export default function SecurityCardView({ security, onDelete, onRefreshPrice }:
         <span className="v">{formatCurrency(security.marketValue())}</span>
       </div>
       <div className="security-field">
-        <span className="k">Gain/loss</span>
+        <span className="k">Gain/Loss</span>
         <span className={`v ${gainLoss.amount === 0 ? "muted" : gainLoss.amount > 0 ? "positive" : "negative"}`}>
           {sign}
           {formatCurrency(gainLoss.amount)} ({sign}

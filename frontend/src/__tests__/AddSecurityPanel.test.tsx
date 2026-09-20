@@ -88,17 +88,18 @@ describe("AddSecurityPanel validation", () => {
     expect(screen.getByText(/Enter a valid ticker symbol/)).toBeInTheDocument();
   });
 
-  it("allows submit without a confirmed ticker when quote lookup is unauthorized", async () => {
-    getQuote.mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+  it("rejects submit when the quote lookup errors", async () => {
+    getQuote.mockRejectedValue(new Error("network error"));
     const { onSubmit } = renderPanel(["Stocks"]);
     await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
     await userEvent.tab();
-    await screen.findByText(/Log in to verify tickers/);
+    await screen.findByText("✕ Not found");
     await userEvent.type(screen.getByLabelText("Quantity"), "10");
     await userEvent.type(screen.getByLabelText("Price per share"), "150");
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ ticker: "AAPL" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Enter a valid ticker symbol/)).toBeInTheDocument();
   });
 
   it("'Use current price' re-fetches and overwrites an already-typed price", async () => {

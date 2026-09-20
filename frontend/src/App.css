@@ -1957,15 +1957,9 @@ input[type='range']::-moz-range-thumb {
   color: var(--negative);
 }
 
-.add-security-hint,
 .add-security-error,
 .security-refresh-error {
   font-size: 12px;
-}
-
-.add-security-hint {
-  color: var(--text-muted);
-  margin: 4px 0 0;
 }
 
 .add-security-error,
