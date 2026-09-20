@@ -19,13 +19,10 @@ function renderPanel(existingCategories: string[] = []) {
 }
 
 // Assumes exactly one existing category, which the picker pre-selects on mount.
-// Ticker validity is checked on blur, so typing a ticker and tabbing away confirms it before quantity/price entry.
+// Ticker validity is only checked on button click (Use current price / Add to portfolio), never on blur/type.
 async function fillValidForm() {
   await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
-  await userEvent.tab();
-  await screen.findByText("✓ Valid");
   await userEvent.type(screen.getByLabelText("Quantity"), "10");
-  await userEvent.clear(screen.getByLabelText("Price per share"));
   await userEvent.type(screen.getByLabelText("Price per share"), "150");
 }
 
@@ -36,6 +33,14 @@ beforeEach(() => {
 });
 
 describe("AddSecurityPanel validation", () => {
+  it("does not check the ticker while typing or on blur", async () => {
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
+    await userEvent.tab();
+
+    expect(getQuote).not.toHaveBeenCalled();
+  });
+
   it("rejects submit with a zero quantity", async () => {
     const { onSubmit } = renderPanel(["Stocks"]);
     await fillValidForm();
@@ -44,7 +49,7 @@ describe("AddSecurityPanel validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Quantity must be greater than 0.")).toBeInTheDocument();
+    expect(await screen.findByText("Quantity must be greater than 0.")).toBeInTheDocument();
   });
 
   it("rejects submit with a negative price", async () => {
@@ -55,7 +60,7 @@ describe("AddSecurityPanel validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Price per share must be greater than 0.")).toBeInTheDocument();
+    expect(await screen.findByText("Price per share must be greater than 0.")).toBeInTheDocument();
   });
 
   it("submits costBasis as quantity times price per share", async () => {
@@ -68,75 +73,80 @@ describe("AddSecurityPanel validation", () => {
     );
   });
 
-  it("rejects submit when the ticker doesn't resolve to a real quote", async () => {
+  it("blocks 'Add to portfolio' and toasts for a nonexistent ticker", async () => {
     getQuote.mockResolvedValue(null);
     const { onSubmit } = renderPanel(["Stocks"]);
     await userEvent.type(screen.getByLabelText("Ticker"), "NOTREAL");
-    await userEvent.tab();
-    await screen.findByText("✕ Not found");
     await userEvent.type(screen.getByLabelText("Quantity"), "10");
     await userEvent.type(screen.getByLabelText("Price per share"), "150");
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith('"NOTREAL" is not a recognised ticker');
+    expect(screen.queryByText(/is not a recognised ticker/)).not.toBeInTheDocument();
   });
 
-  it("re-validates and rejects submit when the ticker was edited to something nonexistent", async () => {
+  it("shows a loading state on both buttons while the quote lookup is in flight", async () => {
+    let resolveQuote: (price: number | null) => void;
+    getQuote.mockReturnValue(new Promise((resolve) => (resolveQuote = resolve)));
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
+
+    const checkingButtons = await screen.findAllByRole("button", { name: "Checking…" });
+    expect(checkingButtons).toHaveLength(2);
+    checkingButtons.forEach((btn) => expect(btn).toBeDisabled());
+
+    resolveQuote!(187.5);
+    expect(await screen.findByRole("button", { name: "Use current price" })).toBeEnabled();
+  });
+
+  it("blocks 'Add to portfolio' and toasts when the quote lookup errors", async () => {
+    getQuote.mockRejectedValue(new Error("network error"));
     const { onSubmit } = renderPanel(["Stocks"]);
     await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('"AAPL" is not a recognised ticker');
+  });
+
+  it("re-validates and blocks submit when the ticker was edited to something nonexistent since the last check", async () => {
+    const { onSubmit } = renderPanel(["Stocks"]);
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
     getQuote.mockResolvedValue(null);
+    onSubmit.mockClear();
     await userEvent.type(screen.getByLabelText("Ticker"), "X");
     await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(await screen.findByText(/is not a recognised ticker/)).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith('"AAPLX" is not a recognised ticker');
   });
 
-  it("rejects submit when the quote lookup errors", async () => {
-    getQuote.mockRejectedValue(new Error("network error"));
-    const { onSubmit } = renderPanel(["Stocks"]);
-    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
-    await userEvent.tab();
-    await screen.findByText("✕ Not found");
-    await userEvent.type(screen.getByLabelText("Quantity"), "10");
-    await userEvent.type(screen.getByLabelText("Price per share"), "150");
-    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
-
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
-  });
-
-  it("blocks 'Use current price' for a nonexistent ticker and toasts", async () => {
+  it("blocks 'Use current price' and toasts for a nonexistent ticker, without touching the price field", async () => {
     getQuote.mockResolvedValue(null);
     renderPanel(["Stocks"]);
     await userEvent.type(screen.getByLabelText("Ticker"), "OSMEHTI");
     await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
 
-    await screen.findByText("✕ Not found");
-    expect(screen.getByLabelText("Price per share")).toHaveValue(null);
+    expect(await screen.findByLabelText("Price per share")).toHaveValue(null);
     expect(toast).toHaveBeenCalledWith('"OSMEHTI" is not a recognised ticker');
   });
 
-  it("blocks 'Add to portfolio' for an unchecked nonexistent ticker and toasts", async () => {
-    getQuote.mockResolvedValue(null);
-    const { onSubmit } = renderPanel(["Stocks"]);
-    await userEvent.type(screen.getByLabelText("Ticker"), "OSMEHTI");
-    await userEvent.type(screen.getByLabelText("Quantity"), "10");
-    await userEvent.type(screen.getByLabelText("Price per share"), "150");
-    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
+  it("'Use current price' fetches and fills the price for a real ticker", async () => {
+    renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
+    await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
 
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith('"OSMEHTI" is not a recognised ticker');
-    expect(screen.getByText(/is not a recognised ticker/)).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("187.5")).toBeInTheDocument();
   });
 
   it("'Use current price' re-fetches and overwrites an already-typed price", async () => {
     renderPanel(["Stocks"]);
     await userEvent.type(screen.getByLabelText("Ticker"), "AAPL");
-    await userEvent.tab();
-    await screen.findByText("✓ Valid");
-    await userEvent.clear(screen.getByLabelText("Price per share"));
     await userEvent.type(screen.getByLabelText("Price per share"), "999");
     await userEvent.click(screen.getByRole("button", { name: "Use current price" }));
 

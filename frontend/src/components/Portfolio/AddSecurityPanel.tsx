@@ -59,11 +59,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
     let status = tickerStatus;
     if (checkedTicker !== symbol || status === "idle") status = await fetchQuote(false);
     if (status !== "valid") {
-      setFormError(
-        status === "invalid"
-          ? `"${symbol}" is not a recognised ticker.`
-          : "Enter a valid ticker symbol — it's checked automatically when you leave the field.",
-      );
+      setFormError(null);
       return;
     }
     if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
@@ -106,11 +102,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
                 setTicker(e.target.value);
                 setTickerStatus("idle");
               }}
-              onBlur={() => fetchQuote(false)}
             />
-            {tickerStatus === "checking" && <span className="add-security-ticker-status">Checking…</span>}
-            {tickerStatus === "valid" && <span className="add-security-ticker-status valid">✓ Valid</span>}
-            {tickerStatus === "invalid" && <span className="add-security-ticker-status invalid">✕ Not found</span>}
           </div>
 
           <label htmlFor="asp-qty">Quantity</label>
@@ -134,8 +126,13 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
               value={pricePerShare}
               onChange={(e) => setPricePerShare(e.target.value)}
             />
-            <button type="button" className="btn btn-secondary" onClick={() => fetchQuote(true)}>
-              Use current price
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={tickerStatus === "checking"}
+              onClick={() => fetchQuote(true)}
+            >
+              {tickerStatus === "checking" ? "Checking…" : "Use current price"}
             </button>
           </div>
 
@@ -148,8 +145,13 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
             <button type="button" className="btn btn-ghost" onClick={onClose}>
               Cancel
             </button>
-            <button type="button" className="btn btn-primary" onClick={handleSubmit}>
-              Add to portfolio
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={tickerStatus === "checking"}
+              onClick={handleSubmit}
+            >
+              {tickerStatus === "checking" ? "Checking…" : "Add to portfolio"}
             </button>
           </div>
         </div>

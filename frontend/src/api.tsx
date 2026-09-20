@@ -107,7 +107,9 @@ export async function getSpyHistory() {
 }
 
 export async function getQuote(ticker: string) {
-  const { data } = await api.get<{ price: number | null }>(`/portfolio/quote/${ticker}`);
+  const { data } = await api.get<{ price: number | null }>(`/portfolio/quote/${ticker}`, {
+    timeout: UPSTREAM_TIMEOUT,
+  });
   return data.price;
 }
 
