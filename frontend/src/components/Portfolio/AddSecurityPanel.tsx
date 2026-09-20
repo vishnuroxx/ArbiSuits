@@ -12,6 +12,8 @@ export interface AddSecurityPanelProps {
 
 type TickerStatus = "idle" | "checking" | "valid" | "invalid";
 
+const TICKER_SHAPE = /^[A-Za-z.-]{1,10}$/;
+
 export default function AddSecurityPanel({ existingCategories, onSubmit, onClose }: AddSecurityPanelProps) {
   const [ticker, setTicker] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -28,6 +30,13 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
     if (!symbol) {
       setTickerStatus("idle");
       return "idle";
+    }
+    if (!TICKER_SHAPE.test(symbol)) {
+      setCheckedTicker(symbol);
+      setTickerStatus("invalid");
+      setLivePrice(null);
+      toast(`"${symbol}" is not a recognised ticker`);
+      return "invalid";
     }
     setTickerStatus("checking");
     try {

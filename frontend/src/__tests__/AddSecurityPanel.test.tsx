@@ -86,6 +86,18 @@ describe("AddSecurityPanel validation", () => {
     expect(screen.queryByText(/is not a recognised ticker/)).not.toBeInTheDocument();
   });
 
+  it("blocks and toasts for a malformed ticker without calling the API", async () => {
+    const { onSubmit } = renderPanel(["Stocks"]);
+    await userEvent.type(screen.getByLabelText("Ticker"), "SOMETHING WRONG");
+    await userEvent.type(screen.getByLabelText("Quantity"), "10");
+    await userEvent.type(screen.getByLabelText("Price per share"), "150");
+    await userEvent.click(screen.getByRole("button", { name: "Add to portfolio" }));
+
+    expect(getQuote).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('"SOMETHING WRONG" is not a recognised ticker');
+  });
+
   it("shows a loading state on both buttons while the quote lookup is in flight", async () => {
     let resolveQuote: (price: number | null) => void;
     getQuote.mockReturnValue(new Promise((resolve) => (resolveQuote = resolve)));
