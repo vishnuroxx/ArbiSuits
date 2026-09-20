@@ -30,6 +30,16 @@ export class Security {
   marketValue(): number {
     return this.livePrice != null ? this.livePrice * this.quantity : this.costBasis;
   }
+
+  avgCostPerShare(): number {
+    return this.costBasis / this.quantity;
+  }
+
+  /** 0/0% when there's no live price yet — value equals cost basis until priced. */
+  gainLoss(): { amount: number; percent: number } {
+    const amount = this.marketValue() - this.costBasis;
+    return { amount, percent: this.costBasis > 0 ? amount / this.costBasis : 0 };
+  }
 }
 
 export function totalValue(securities: Security[]): number {

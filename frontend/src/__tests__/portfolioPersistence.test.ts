@@ -37,4 +37,35 @@ describe("portfolio persistence", () => {
     localStorage.setItem(STORAGE_KEY, "{not valid json");
     expect(loadPortfolio()).toEqual([]);
   });
+
+  it("returns an empty array when stored data is valid JSON but not an array", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: "1" }));
+    expect(loadPortfolio()).toEqual([]);
+  });
+
+  it("drops entries with missing or malformed fields, keeping valid ones", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        { id: "1", ticker: "AAPL", quantity: 10, costBasis: 1000, category: "Technology", livePrice: null },
+        { id: "2", ticker: "BAD", quantity: "not a number", costBasis: 500, category: "Technology", livePrice: null },
+        { id: "3", ticker: "MISSING" },
+      ]),
+    );
+    const loaded = loadPortfolio();
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0].id).toBe("1");
+  });
+
+  it("does not throw when localStorage.setItem fails", () => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("quota exceeded");
+    };
+    try {
+      expect(() => savePortfolio([])).not.toThrow();
+    } finally {
+      Storage.prototype.setItem = original;
+    }
+  });
 });

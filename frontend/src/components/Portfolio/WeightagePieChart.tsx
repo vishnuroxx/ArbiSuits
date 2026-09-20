@@ -34,7 +34,6 @@ export default function WeightagePieChart() {
                   strokeWidth="16"
                   strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
                   strokeDashoffset={dashoffset}
-                  strokeLinecap="round"
                 />
               );
             })}

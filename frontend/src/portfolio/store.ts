@@ -6,6 +6,7 @@ interface PortfolioState {
   securities: Security[];
   addSecurity: (init: Omit<SecurityInit, "id">) => void;
   removeSecurity: (id: string) => void;
+  updateLivePrice: (id: string, livePrice: number | null) => void;
 }
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
@@ -19,6 +20,23 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   removeSecurity: (id) => {
     const next = get().securities.filter((s) => s.id !== id);
+    set({ securities: next });
+    savePortfolio(next);
+  },
+
+  updateLivePrice: (id, livePrice) => {
+    const next = get().securities.map((s) =>
+      s.id === id
+        ? new Security({
+            id: s.id,
+            ticker: s.ticker,
+            quantity: s.quantity,
+            costBasis: s.costBasis,
+            category: s.category,
+            livePrice,
+          })
+        : s,
+    );
     set({ securities: next });
     savePortfolio(next);
   },

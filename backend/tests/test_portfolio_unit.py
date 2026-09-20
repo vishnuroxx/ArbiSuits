@@ -2,15 +2,19 @@
 
 import asyncio
 
-import pytest
-
 from backend.portfolio import sources
 
 
-def test_fetch_finnhub_quote_raises_when_api_key_missing(monkeypatch):
+def test_finnhub_api_key_returns_none_when_missing(monkeypatch):
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-    with pytest.raises(RuntimeError):
-        sources._finnhub_api_key()
+    assert sources._finnhub_api_key() is None
+
+
+def test_fetch_finnhub_quote_returns_none_when_api_key_missing(monkeypatch):
+    """A missing key must degrade to 'no quote', not a 500 — the caller has no way to fix a server misconfig."""
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+    price = asyncio.run(sources.fetch_finnhub_quote("AAPL"))
+    assert price is None
 
 
 def _fake_session(payload, status=200):

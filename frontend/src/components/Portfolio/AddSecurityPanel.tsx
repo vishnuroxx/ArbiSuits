@@ -1,4 +1,5 @@
 import { useState } from "react";
+import axios from "axios";
 import { getQuote } from "../../api";
 import type { SecurityInit } from "../../portfolio/domain";
 import CategoryPicker from "./CategoryPicker";
@@ -9,36 +10,65 @@ export interface AddSecurityPanelProps {
   onClose: () => void;
 }
 
+type TickerStatus = "idle" | "checking" | "valid" | "invalid" | "unauthorized";
+
 export default function AddSecurityPanel({ existingCategories, onSubmit, onClose }: AddSecurityPanelProps) {
   const [ticker, setTicker] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [costBasis, setCostBasis] = useState("");
+  const [pricePerShare, setPricePerShare] = useState("");
   const [category, setCategory] = useState(existingCategories[0] ?? "");
   const [livePrice, setLivePrice] = useState<number | null>(null);
-  const [priceStatus, setPriceStatus] = useState<"idle" | "looking-up" | "unavailable">("idle");
+  const [tickerStatus, setTickerStatus] = useState<TickerStatus>("idle");
+  const [checkedTicker, setCheckedTicker] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  async function lookupPrice() {
-    const symbol = ticker.trim();
-    if (!symbol) return;
-    setPriceStatus("looking-up");
+  /** Validates the ticker and fetches its live price; `overwritePrice` forces it into "Price per share" (used by the manual button). */
+  async function fetchQuote(overwritePrice: boolean) {
+    const symbol = ticker.trim().toUpperCase();
+    if (!symbol) {
+      setTickerStatus("idle");
+      return;
+    }
+    setTickerStatus("checking");
     try {
       const price = await getQuote(symbol);
+      setCheckedTicker(symbol);
+      setTickerStatus(price == null ? "invalid" : "valid");
       setLivePrice(price);
-      setPriceStatus(price == null ? "unavailable" : "idle");
-    } catch {
+      if (price != null && (overwritePrice || !pricePerShare)) setPricePerShare(String(price));
+    } catch (err) {
+      setCheckedTicker(symbol);
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      setTickerStatus(status === 401 ? "unauthorized" : "invalid");
       setLivePrice(null);
-      setPriceStatus("unavailable");
     }
   }
 
   function handleSubmit() {
     const parsedQuantity = parseFloat(quantity);
-    const parsedCostBasis = parseFloat(costBasis);
-    if (!ticker.trim() || !category || !Number.isFinite(parsedQuantity) || !Number.isFinite(parsedCostBasis)) return;
+    const parsedPrice = parseFloat(pricePerShare);
+    const symbol = ticker.trim().toUpperCase();
+    if (!symbol || !category) {
+      setFormError("Enter a ticker and pick a category.");
+      return;
+    }
+    if (tickerStatus !== "unauthorized" && (tickerStatus !== "valid" || checkedTicker !== symbol)) {
+      setFormError("Enter a valid ticker symbol — it's checked automatically when you leave the field.");
+      return;
+    }
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+      setFormError("Quantity must be greater than 0.");
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      setFormError("Price per share must be greater than 0.");
+      return;
+    }
+    setFormError(null);
     onSubmit({
-      ticker: ticker.trim().toUpperCase(),
+      ticker: symbol,
       quantity: parsedQuantity,
-      costBasis: parsedCostBasis,
+      costBasis: parsedQuantity * parsedPrice,
       category,
       livePrice,
     });
@@ -62,36 +92,50 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
               type="text"
               placeholder="e.g. AAPL"
               value={ticker}
-              onChange={(e) => setTicker(e.target.value)}
+              onChange={(e) => {
+                setTicker(e.target.value);
+                setTickerStatus("idle");
+              }}
+              onBlur={() => fetchQuote(false)}
             />
-            <button type="button" className="btn btn-secondary" onClick={lookupPrice}>
-              Look up price
-            </button>
+            {tickerStatus === "checking" && <span className="add-security-ticker-status">Checking…</span>}
+            {tickerStatus === "valid" && <span className="add-security-ticker-status valid">✓ Valid</span>}
+            {tickerStatus === "invalid" && <span className="add-security-ticker-status invalid">✕ Not found</span>}
           </div>
-          {priceStatus === "looking-up" && <p className="add-security-hint">Looking up live price…</p>}
-          {priceStatus === "unavailable" && (
-            <p className="add-security-hint">Price unavailable — enter cost basis manually.</p>
+          {tickerStatus === "unauthorized" && (
+            <p className="add-security-hint">Log in to verify tickers — you can still enter one manually.</p>
           )}
-          {livePrice != null && <p className="add-security-hint">Live price: {livePrice}</p>}
 
           <label htmlFor="asp-qty">Quantity</label>
           <input
             id="asp-qty"
             type="number"
+            min="0"
+            step="any"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
           />
 
-          <label htmlFor="asp-cost">Cost basis</label>
-          <input
-            id="asp-cost"
-            type="number"
-            value={costBasis}
-            onChange={(e) => setCostBasis(e.target.value)}
-          />
+          <label htmlFor="asp-price">Price per share</label>
+          <div className="add-security-search-row">
+            <input
+              id="asp-price"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="Price you paid"
+              value={pricePerShare}
+              onChange={(e) => setPricePerShare(e.target.value)}
+            />
+            <button type="button" className="btn btn-secondary" onClick={() => fetchQuote(true)}>
+              Use current price
+            </button>
+          </div>
 
           <label>Category</label>
           <CategoryPicker categories={existingCategories} value={category} onChange={setCategory} />
+
+          {formError && <p className="add-security-error">{formError}</p>}
 
           <div className="add-security-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>

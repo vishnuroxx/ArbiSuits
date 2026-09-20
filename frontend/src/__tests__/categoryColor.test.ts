@@ -8,6 +8,12 @@ describe("categoryColor", () => {
     expect(new Set(colors).size).toBe(3);
   });
 
+  it("assigns 5 distinct colors before the palette must repeat", () => {
+    const order = ["A", "B", "C", "D", "E"];
+    const colors = order.map((c) => categoryColor(c, order));
+    expect(new Set(colors).size).toBe(5);
+  });
+
   it("cycles the palette once there are more categories than colors", () => {
     const order = ["A", "B", "C", "D", "E", "F"];
     expect(categoryColor("A", order)).toBe(categoryColor("F", order));
