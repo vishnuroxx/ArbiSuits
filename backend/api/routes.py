@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from slowapi import Limiter
@@ -15,9 +16,10 @@ from ..models.backtestingModels import AnalyseRequest, Settings
 from ..models.databaseModels import BooleanMetric, KeyMetric, OverallMetric, QualitativeMetric, UserSettings
 from ..models.newsModel import NewsRequest
 from ..news.news import News
-from ..portfolio.sources import fetch_finnhub_quote, fetch_spy_history
+from ..portfolio.sources import QuoteProviderError, fetch_finnhub_quote, fetch_spy_history
 from ..utils import analyseAndStore, resultToResponse
 
+logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
 
@@ -100,8 +102,16 @@ async def spy_history(request: Request):
 @router.get("/portfolio/quote/{ticker}", dependencies=[Depends(verify_origin)])
 @limiter.limit("30/minute")
 async def portfolio_quote(request: Request, ticker: str = Path(pattern=r"^[A-Za-z.\-]{1,10}$")):
-    """Live last price for a security being added to the portfolio, or null if unavailable."""
-    return {"price": await fetch_finnhub_quote(ticker.upper())}
+    """Live last price for a security being added to the portfolio.
+
+    The price is null when the ticker is unknown. A 502 means the quote provider could not answer.
+    """
+    try:
+        price = await fetch_finnhub_quote(ticker.upper())
+    except QuoteProviderError as exc:
+        logger.warning("Quote provider failed for %s: %s", ticker.upper(), exc)
+        raise HTTPException(502, "Couldn't check the price right now. Please try again.")
+    return {"price": price}
 
 
 @router.post("/companyNews", dependencies=[Depends(verify_origin)])
