@@ -34,35 +34,44 @@ export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, 
             </button>
           </form>
         )}
-        <button
-          className="screener-button"
-          onClick={() => setScreener(true)}
-        >
-          Screener
-        </button>
-        <button
-          className="news-button"
-          onClick={() => setIsNewsOpen(true)}
-          disabled={!ticker}
-          title={!ticker ? "Analyse a ticker to see its news" : undefined}
-        >
-          Recent News
-        </button>
-        <button
-          className="settings-button"
-          onClick={() => setSettingsOpen(true)}
-        >
-          Configure Filters
-        </button>
-        {user ? (
-          <button className="logout-button" onClick={onLogout}>
-            Logout
-          </button>
-        ) : (
-          <button className="login-button" onClick={onLoginClick}>
-            Login
+        <span className="nav-cta">analyse your portfolio now!</span>
+        {false && (
+          <button
+            className="screener-button"
+            onClick={() => setScreener(true)}
+          >
+            Screener
           </button>
         )}
+        {false && (
+          <button
+            className="news-button"
+            onClick={() => setIsNewsOpen(true)}
+            disabled={!ticker}
+            title={!ticker ? "Analyse a ticker to see its news" : undefined}
+          >
+            Recent News
+          </button>
+        )}
+        {false && (
+          <button
+            className="settings-button"
+            onClick={() => setSettingsOpen(true)}
+          >
+            Configure Filters
+          </button>
+        )}
+        {user
+          ? false && (
+              <button className="logout-button" onClick={onLogout}>
+                Logout
+              </button>
+            )
+          : false && (
+              <button className="login-button" onClick={onLoginClick}>
+                Login
+              </button>
+            )}
       </div>
     </nav>
   );

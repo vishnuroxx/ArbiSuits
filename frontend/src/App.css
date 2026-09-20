@@ -298,6 +298,18 @@ button:disabled {
   color: var(--accent);
 }
 
+.nav-cta {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a3a6e;
+  white-space: nowrap;
+  background: #d5dbef;
+  padding: 6px 14px;
+  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
+}
+
 .logout-button {
   background: transparent;
   color: var(--text);
