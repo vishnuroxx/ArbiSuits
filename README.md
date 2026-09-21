@@ -1,5 +1,3 @@
-<br>
-
 <p align="center">
   <img src="public/ArbiSuits.png" alt="ArbiSuits" height="190">
 </p>
