@@ -10,6 +10,7 @@ import {
   getCompanyNews,
   getMe,
   getPortfolioHistory,
+  getQuote,
   getStartPrices,
   getScreenerData,
   getSettings,
@@ -59,6 +60,12 @@ describe("api client", () => {
     get.mockResolvedValue({ data: { valid: false } });
     expect(await validateTicker("ZZZZQ")).toBe(false);
     expect(get).toHaveBeenCalledWith("/validateTicker/ZZZZQ");
+  });
+
+  it("getQuote URL-encodes the ticker, so stray path characters in stored data can't reshape the request", async () => {
+    get.mockResolvedValue({ data: { price: 100 } });
+    await getQuote("AA/PL?x=1");
+    expect(get).toHaveBeenCalledWith("/portfolio/quote/AA%2FPL%3Fx%3D1", expect.objectContaining({ timeout: expect.any(Number) }));
   });
 
   it("getPortfolioHistory posts the holdings and returns the combined history", async () => {

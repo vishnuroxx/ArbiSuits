@@ -142,3 +142,11 @@ def test_quote_route_rejects_a_request_from_an_unknown_origin(monkeypatch):
 
     response = _get_quote_route(monkeypatch, fake, headers={"Origin": "https://evil.example"})
     assert response.status_code == 403
+
+
+def test_quote_route_rejects_a_request_with_no_origin_header(monkeypatch):
+    async def fake(ticker):
+        return 187.5
+
+    response = _get_quote_route(monkeypatch, fake, headers={})
+    assert response.status_code == 403

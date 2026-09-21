@@ -81,7 +81,7 @@ export async function analyseTicker(ticker: string, settings: Settings) {
 }
 
 export async function validateTicker(ticker: string) {
-  const { data } = await api.get<{ valid: boolean }>(`/validateTicker/${ticker}`);
+  const { data } = await api.get<{ valid: boolean }>(`/validateTicker/${encodeURIComponent(ticker)}`);
   return data.valid;
 }
 
@@ -95,7 +95,7 @@ export async function getCompanyNews(ticker: string, days: number) {
 
 export async function getFinancials(ticker: string) {
   if (!ticker) return null;
-  const { data } = await api.get<Financials>(`/financials/${ticker}`, { timeout: UPSTREAM_TIMEOUT });
+  const { data } = await api.get<Financials>(`/financials/${encodeURIComponent(ticker)}`, { timeout: UPSTREAM_TIMEOUT });
   return data;
 }
 
@@ -115,7 +115,7 @@ export async function getStartPrices(tickers: string[], date: string) {
 }
 
 export async function getQuote(ticker: string) {
-  const { data } = await api.get<{ price: number | null }>(`/portfolio/quote/${ticker}`, {
+  const { data } = await api.get<{ price: number | null }>(`/portfolio/quote/${encodeURIComponent(ticker)}`, {
     timeout: UPSTREAM_TIMEOUT,
   });
   return data.price;
