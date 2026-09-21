@@ -1204,7 +1204,8 @@ input[type='range']::-moz-range-thumb {
   color: var(--text-muted);
 }
 
-.login-form input {
+.login-form input,
+.login-form textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 11px 12px;
@@ -1216,7 +1217,12 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--radius-sm);
 }
 
-.login-form input:focus-visible {
+.login-form textarea {
+  resize: vertical;
+}
+
+.login-form input:focus-visible,
+.login-form textarea:focus-visible {
   outline: none;
   border-color: var(--accent);
 }
@@ -2359,6 +2365,11 @@ input[type='range']::-moz-range-thumb {
 
   .nav-search {
     width: 100%;
+  }
+
+  .nav-actions > .feedback-button {
+    flex: 0 0 auto;
+    padding: 10px 12px;
   }
 
   .nav-search input {

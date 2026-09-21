@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, setSettingsOpen, setIsNewsOpen, setScreener, user, onLoginClick, onLogout }: any) {
+export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, setSettingsOpen, setIsNewsOpen, setScreener, user, onLoginClick, onLogout, onFeedbackClick }: any) {
   const [value, setValue] = useState("");
 
   function submitSearch() {
@@ -34,6 +34,9 @@ export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, 
             </button>
           </form>
         )}
+        <button className="feedback-button btn-secondary" onClick={onFeedbackClick}>
+          Feedback
+        </button>
         {false && (
           <button
             className="screener-button"

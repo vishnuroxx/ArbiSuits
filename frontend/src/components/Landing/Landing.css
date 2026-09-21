@@ -37,6 +37,11 @@ html[data-landing-hero='active'] .nav .project-name {
   color: var(--hero-ink);
 }
 
+html[data-landing-hero='active'] .nav .feedback-button {
+  color: var(--hero-ink);
+  border-color: var(--hero-ink);
+}
+
 /* ── Hero ──────────────────────────────────────────────────────── */
 
 .landing-hero {
