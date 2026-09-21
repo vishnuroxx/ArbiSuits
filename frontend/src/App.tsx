@@ -1,6 +1,6 @@
 import "./App.css";
 import NavBar from "./components/NavBar.tsx";
-import PortfolioManager from "./components/Portfolio/PortfolioManager.tsx";
+import LandingPage from "./components/Landing/LandingPage.tsx";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import StockDataCard from "./components/StockDataCard.tsx";
@@ -209,9 +209,7 @@ function App() {
           onSelect={(t: string) => selectTicker(t)}
         />
       ) : (
-        <div>
-          <PortfolioManager />
-        </div>
+        <LandingPage />
       )}
 
       {isNewsOpen && ticker && (
