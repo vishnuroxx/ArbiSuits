@@ -23,6 +23,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
   const [tickerStatus, setTickerStatus] = useState<TickerStatus>("idle");
   const [checkedTicker, setCheckedTicker] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   /** Validates the ticker and fetches its live price; `overwritePrice` forces it into "Price per share" (used by the manual button). */
   async function fetchQuote(overwritePrice: boolean): Promise<TickerStatus> {
@@ -59,35 +60,41 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
   }
 
   async function handleSubmit() {
-    const parsedQuantity = parseFloat(quantity);
-    const parsedPrice = parseFloat(pricePerShare);
-    const symbol = ticker.trim().toUpperCase();
-    if (!symbol || !category) {
-      setFormError("Enter a ticker and pick a category.");
-      return;
-    }
-    let status = tickerStatus;
-    if (checkedTicker !== symbol || status === "idle") status = await fetchQuote(false);
-    if (status !== "valid") {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const parsedQuantity = parseFloat(quantity);
+      const parsedPrice = parseFloat(pricePerShare);
+      const symbol = ticker.trim().toUpperCase();
+      if (!symbol || !category) {
+        setFormError("Enter a ticker and pick a category.");
+        return;
+      }
+      let status = tickerStatus;
+      if (checkedTicker !== symbol || status === "idle") status = await fetchQuote(false);
+      if (status !== "valid") {
+        setFormError(null);
+        return;
+      }
+      if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+        setFormError("Quantity must be greater than 0.");
+        return;
+      }
+      if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+        setFormError("Price per share must be greater than 0.");
+        return;
+      }
       setFormError(null);
-      return;
+      onSubmit({
+        ticker: symbol,
+        quantity: parsedQuantity,
+        costBasis: parsedQuantity * parsedPrice,
+        category,
+        livePrice,
+      });
+    } finally {
+      setSubmitting(false);
     }
-    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
-      setFormError("Quantity must be greater than 0.");
-      return;
-    }
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setFormError("Price per share must be greater than 0.");
-      return;
-    }
-    setFormError(null);
-    onSubmit({
-      ticker: symbol,
-      quantity: parsedQuantity,
-      costBasis: parsedQuantity * parsedPrice,
-      category,
-      livePrice,
-    });
   }
 
   return (
@@ -158,7 +165,7 @@ export default function AddSecurityPanel({ existingCategories, onSubmit, onClose
             <button
               type="button"
               className="btn btn-primary"
-              disabled={tickerStatus === "checking"}
+              disabled={tickerStatus === "checking" || submitting}
               onClick={handleSubmit}
             >
               {tickerStatus === "checking" ? "Checking…" : "Add to portfolio"}

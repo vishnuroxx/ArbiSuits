@@ -1,5 +1,5 @@
 // Tests for AddSecurityPanel: input validation, category dedup, and quote-lookup error states.
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +71,19 @@ describe("AddSecurityPanel validation", () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ ticker: "AAPL", quantity: 10, costBasis: 1500, category: "Stocks" }),
     );
+  });
+
+  it("submits only once when 'Add to portfolio' is double-clicked", async () => {
+    const { onSubmit } = renderPanel(["Stocks"]);
+    await fillValidForm();
+    // A validated ticker makes handleSubmit synchronous, so two events fired before React
+    // re-renders (and the parent would close the panel) both reach the same click handler.
+    const button = screen.getByRole("button", { name: "Add to portfolio" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("blocks 'Add to portfolio' and toasts for a nonexistent ticker", async () => {
