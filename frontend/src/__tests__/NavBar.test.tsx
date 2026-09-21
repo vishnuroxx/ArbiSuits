@@ -18,6 +18,7 @@ function renderNavBar(overrides = {}) {
     user: null,
     onLoginClick: vi.fn(),
     onLogout: vi.fn(),
+    onFeedbackClick: vi.fn(),
     ...overrides,
   };
   render(<NavBar {...props} />);
@@ -47,5 +48,16 @@ describe("NavBar search", () => {
   it("locks the input while an analysis is in flight", () => {
     renderNavBar({ showSearch: true, toSpin: true });
     expect(screen.getByPlaceholderText("Analyse ticker...")).toBeDisabled();
+  });
+});
+
+describe("NavBar feedback button", () => {
+  it.each([
+    ["landing page", { showSearch: false }],
+    ["stock analysis view", { showSearch: true }],
+  ])("opens the feedback form from the %s", async (_view, overrides) => {
+    const { onFeedbackClick } = renderNavBar(overrides);
+    await userEvent.click(screen.getByRole("button", { name: "Feedback" }));
+    expect(onFeedbackClick).toHaveBeenCalledTimes(1);
   });
 });

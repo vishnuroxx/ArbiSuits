@@ -7,6 +7,7 @@ import StockDataCard from "./components/StockDataCard.tsx";
 import SettingsPanel from "./components/SettingsPanel.tsx";
 import NewsPanel from "./components/Panels/NewsPanel.tsx";
 import LoginPanel from "./components/Panels/LoginPanel.tsx";
+import FeedbackPanel from "./components/Panels/FeedbackPanel.tsx";
 
 import {
   analyseTicker,
@@ -50,6 +51,8 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const [isLoginOpen, setLoginOpen] = useState(false);
+
+  const [isFeedbackOpen, setFeedbackOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
 
@@ -190,6 +193,7 @@ function App() {
         user={user}
         onLoginClick={() => setLoginOpen(true)}
         onLogout={handleLogout}
+        onFeedbackClick={() => setFeedbackOpen(true)}
       />
       <Toast />
       {screenerOpen ? (
@@ -223,6 +227,8 @@ function App() {
       {isLoginOpen && (
         <LoginPanel setLoginOpen={setLoginOpen} onAuthed={handleAuthed} />
       )}
+
+      {isFeedbackOpen && <FeedbackPanel setFeedbackOpen={setFeedbackOpen} />}
 
       {isSettingsOpen && (
         <SettingsPanel
