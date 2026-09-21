@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Security } from "../../portfolio/domain";
 import type { SecurityView } from "../../portfolio/pricing";
-import { formatCurrency, formatPercentage } from "../../utils/format";
+import { formatCurrency, formatPercentage, formatQuantity } from "../../utils/format";
 
 export interface SecurityCardViewProps {
   security: Security;
@@ -39,7 +39,7 @@ export default function SecurityCardView({ security, view, onDelete, onRefreshPr
       </div>
       <div className="security-field">
         <span className="k">Qty</span>
-        <span className="v">{security.quantity}</span>
+        <span className="v">{formatQuantity(security.quantity)}</span>
       </div>
       <div className="security-field">
         <span className="k">Value</span>

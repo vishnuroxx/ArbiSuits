@@ -1,0 +1,261 @@
+/* ── Landing page ──────────────────────────────────────────────────
+   A pinned hero photograph. The analysis page is a sheet that slides up over it as the visitor
+   scrolls; useLandingScroll writes --landing-progress (0 to 1) onto the hero and the sheet edge. */
+
+:root {
+  /* The hero sits on a photograph, so these do not change between the light and dark themes. */
+  --hero-ink: #ffffff;
+  --hero-ink-soft: rgb(255 255 255 / 0.88);
+  --hero-shade: 18 10 8;
+  --hero-button-bg: #f7f4ec;
+  --hero-button-ink: #17150f;
+  --font-headline: 'Inter Tight', var(--font-body);
+}
+
+.landing {
+  /* Lets the hero run underneath the sticky nav bar. */
+  margin-top: calc(var(--nav-h) * -1);
+}
+
+/* ── Nav over the hero ─────────────────────────────────────────── */
+
+.nav {
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.nav .project-name {
+  transition: color 0.25s ease;
+}
+
+html[data-landing-hero='active'] .nav {
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+
+html[data-landing-hero='active'] .nav .project-name {
+  color: var(--hero-ink);
+}
+
+/* ── Hero ──────────────────────────────────────────────────────── */
+
+.landing-hero {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  color: var(--hero-ink);
+  background: rgb(var(--hero-shade));
+}
+
+.landing-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+  transform: scale(calc(1.02 + var(--landing-progress, 0) * 0.14));
+  will-change: transform;
+}
+
+/* A fixed gradient keeps the text readable; the flat layer darkens the photo as the sheet rises. */
+.landing-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    180deg,
+    rgb(var(--hero-shade) / 0.6) 0%,
+    rgb(var(--hero-shade) / 0.28) 42%,
+    rgb(var(--hero-shade) / 0.5) 100%
+  );
+  background-color: rgb(var(--hero-shade) / calc(var(--landing-progress, 0) * 0.7));
+}
+
+.landing-hero-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 72rem;
+  padding: calc(var(--nav-h) + 4svh) 24px 0;
+  text-align: center;
+  transform: translate3d(0, calc(var(--landing-progress, 0) * -8svh), 0)
+    scale(calc(1 - var(--landing-progress, 0) * 0.08));
+  opacity: calc(1 - var(--landing-progress, 0) * 1.6);
+  will-change: transform, opacity;
+}
+
+/* Sit closer to the middle of the screen. Kept off phones, where the boy's head is near the button. */
+@media (min-width: 48rem) {
+  .landing-hero-content {
+    padding-top: calc(var(--nav-h) + 20svh);
+  }
+}
+
+.landing-hero-brand {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: clamp(2rem, 2vw, 1.625rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--hero-ink-soft);
+}
+
+.landing-hero-headline {
+  margin: 12px 0 0;
+  font-family: var(--font-headline);
+  font-size: clamp(2.75rem, 6.2vw, 6.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.landing-hero-subline {
+  margin: 20px 0 0;
+  max-width: 34rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--hero-ink-soft);
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.landing-hero-content > * {
+  /* "backwards" so the finished animation does not pin transform and block the hover lift. */
+  animation: landing-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.landing-hero-content > :nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.landing-hero-content > :nth-child(3) {
+  animation-delay: 160ms;
+}
+
+.landing-hero-content > :nth-child(4) {
+  animation-delay: 240ms;
+}
+
+/* ── Begin button ──────────────────────────────────────────────── */
+
+.landing-begin {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 75px;
+  padding: 6px 6px 6px 26px;
+  border-radius: 999px;
+  background: var(--hero-button-bg);
+  color: var(--hero-button-ink);
+  font-family: var(--font-headline);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 0 0 0 rgb(255 255 255 / 0), 0 12px 32px rgb(0 0 0 / 0.28);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.landing-begin:hover:not(:disabled) {
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 8px rgb(255 255 255 / 0.16), 0 18px 40px rgb(0 0 0 / 0.34);
+}
+
+.landing-begin:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.landing-begin:focus-visible {
+  outline: 2px solid var(--hero-ink);
+  outline-offset: 4px;
+}
+
+.landing-begin-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hero-button-ink);
+  color: var(--hero-button-bg);
+  transition: transform 0.2s ease;
+}
+
+.landing-begin:hover .landing-begin-arrow {
+  transform: translateY(2px);
+}
+
+/* ── Analysis sheet ────────────────────────────────────────────── */
+
+.landing-sheet {
+  position: relative;
+  min-height: 100svh;
+  scroll-margin-top: var(--nav-h);
+}
+
+/* The sheet's paper. Its top corners flatten and its shadow fades as it reaches the nav bar. */
+.landing-sheet-edge {
+  --edge-open: calc(1 - var(--landing-progress, 0));
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  border-radius: calc(var(--edge-open) * 36px) calc(var(--edge-open) * 36px) 0 0;
+  box-shadow: 0 -24px 60px -12px rgb(0 0 0 / calc(var(--edge-open) * 0.35));
+}
+
+/* Positioned so it paints above the edge layer; it must not create a stacking context or
+   transform, because the add-security overlay inside is position: fixed. */
+.landing-sheet-content {
+  position: relative;
+}
+
+@media (max-height: 34rem) {
+  .landing-hero-content {
+    padding-top: calc(var(--nav-h) + 8px);
+  }
+
+  .landing-hero-headline {
+    font-size: 2.5rem;
+  }
+
+  .landing-begin {
+    margin-top: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero {
+    position: relative;
+  }
+
+  .landing-hero-image,
+  .landing-hero-content {
+    transform: none;
+    opacity: 1;
+  }
+
+  .landing-hero-scrim {
+    background-color: transparent;
+  }
+
+  .landing-hero-content > * {
+    animation: none;
+  }
+
+  .landing-sheet-edge {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

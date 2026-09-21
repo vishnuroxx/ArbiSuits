@@ -9,6 +9,7 @@ import {
   type SecurityInit,
 } from "./domain";
 import { loadPortfolio, loadStartDate, savePortfolio, saveStartDate } from "./persistence";
+import { rebalanceSecurities, type Weights } from "./rebalance";
 import { normalizeStartDate } from "./startDate";
 
 interface PortfolioState {
@@ -19,6 +20,8 @@ interface PortfolioState {
   addSecurity: (init: Omit<SecurityInit, "id">) => void;
   removeSecurity: (id: string) => void;
   updateLivePrice: (id: string, livePrice: number | null) => void;
+  /** Rebalances the categories to the given shares of the portfolio, keeping its total value. See rebalanceSecurities. */
+  rebalance: (target: Weights) => void;
 }
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
@@ -39,6 +42,12 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   removeSecurity: (id) => {
     const next = get().securities.filter((s) => s.id !== id);
+    set({ securities: next });
+    savePortfolio(next);
+  },
+
+  rebalance: (target) => {
+    const next = rebalanceSecurities(get().securities, target);
     set({ securities: next });
     savePortfolio(next);
   },

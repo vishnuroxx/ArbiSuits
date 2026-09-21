@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap');
 
 /* ── Design tokens ─────────────────────────────────────────────── */
 
@@ -298,18 +298,6 @@ button:disabled {
 
 .optimise-highlight {
   color: var(--accent);
-}
-
-.nav-cta {
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  color: #1a3a6e;
-  white-space: nowrap;
-  background: #d5dbef;
-  padding: 6px 14px;
-  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
 }
 
 .logout-button {
@@ -1512,6 +1500,16 @@ input[type='range']::-moz-range-thumb {
   color: var(--text-muted);
 }
 
+.stock-graph-preview-note {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 .stock-graph-controls {
   display: flex;
   flex-wrap: wrap;
@@ -2136,12 +2134,28 @@ input[type='range']::-moz-range-thumb {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
-  margin: 0 0 16px;
+  margin: 0;
+}
+
+.weightage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+}
+
+.weightage-caption {
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .weightage-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 20px;
 }
 
@@ -2177,30 +2191,90 @@ input[type='range']::-moz-range-thumb {
 }
 
 .weightage-legend {
-  flex: 1;
+  /* Once it is narrower than its basis it drops under the donut, so names and sliders keep room. */
+  flex: 1 1 170px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
   min-width: 0;
 }
 
+/* The name and share sit on one line and the slider spans the row beneath, so the name is never squeezed out. */
 .weightage-legend-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "dot name pct"
+    "slider slider slider";
   align-items: center;
-  gap: 9px;
+  gap: 8px 10px;
   font-size: 13px;
 }
 
+.weightage-legend-row .cat-dot {
+  grid-area: dot;
+}
+
 .weightage-legend-row .name {
-  flex: 1;
+  grid-area: name;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .weightage-legend-row .pct {
+  grid-area: pct;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Repeats the row in the selector so the width beats the global input[type='range'] rule. */
+.weightage-legend-row .weightage-slider {
+  grid-area: slider;
+  width: 100%;
+}
+
+.weightage-slider {
+  margin: 0;
+}
+
+.weightage-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.weightage-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.weightage-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.weightage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+
+.weightage-preview {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.weightage-actions button {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
 }
 
 /* Basic metrics */
