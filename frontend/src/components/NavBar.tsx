@@ -34,7 +34,6 @@ export default function NavBar({ goHome, ticker, setTicker, showSearch, toSpin, 
             </button>
           </form>
         )}
-        <span className="nav-cta">analyse your portfolio now!</span>
         {false && (
           <button
             className="screener-button"
