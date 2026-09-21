@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { categoryColor } from "../../portfolio/categoryColor";
-import { weightLimits, type Weights } from "../../portfolio/rebalance";
+import { roundWeightsToPercent, weightLimits, type Weights } from "../../portfolio/rebalance";
 import { useTotalValue } from "../../portfolio/store";
 import { clearWeightPreview, useWeightPreview } from "../../portfolio/weightPreview";
 import { formatCurrency } from "../../utils/format";
@@ -21,12 +21,13 @@ interface WeightRowProps {
   category: string;
   color: string;
   weight: number;
+  displayPercent: number;
   limits: { min: number; max: number };
   canMove: boolean;
   onChange: (weight: number) => void;
 }
 
-function WeightRow({ category, color, weight, limits, canMove, onChange }: WeightRowProps) {
+function WeightRow({ category, color, weight, displayPercent, limits, canMove, onChange }: WeightRowProps) {
   const percent = Math.round(weight * 100);
   const min = Math.round(limits.min * 100);
   const max = Math.floor(limits.max * 100 + 1e-9);
@@ -46,11 +47,11 @@ function WeightRow({ category, color, weight, limits, canMove, onChange }: Weigh
         value={value}
         disabled={!canMove}
         aria-label={`${category} share`}
-        aria-valuetext={`${percent}%`}
+        aria-valuetext={`${displayPercent}%`}
         style={{ background: `linear-gradient(to right, var(--accent) ${fill}%, var(--border-strong) ${fill}%)` }}
         onChange={(event) => onChange(Number(event.target.value) / 100)}
       />
-      <span className="pct">{percent}%</span>
+      <span className="pct">{displayPercent}%</span>
     </div>
   );
 }
@@ -71,6 +72,7 @@ export default function WeightagePieChart() {
 
   const categories = [...actual.keys()];
   const canMove = categories.length > 1;
+  const displayPercents = roundWeightsToPercent(shown);
 
   return (
     <section className="weightage-pie-chart">
@@ -112,6 +114,7 @@ export default function WeightagePieChart() {
               category={category}
               color={categoryColor(category, categories)}
               weight={shown.get(category) ?? 0}
+              displayPercent={displayPercents.get(category) ?? 0}
               limits={weightLimits(shown, category)}
               canMove={canMove}
               onChange={(weight) => drag(category, weight)}

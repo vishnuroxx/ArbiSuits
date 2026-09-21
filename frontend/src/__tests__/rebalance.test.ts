@@ -7,6 +7,7 @@ import {
   MIN_CATEGORY_WEIGHT,
   MIN_QUANTITY,
   rebalanceSecurities,
+  roundWeightsToPercent,
   weightLimits,
   weightsOf,
   type Weights,
@@ -45,6 +46,24 @@ describe("describeWeights", () => {
 
   it("returns an empty string when there are no categories", () => {
     expect(describeWeights(new Map())).toBe("");
+  });
+
+  it("always adds up to 100%, even when independent rounding would not", () => {
+    // 1/3 each independently rounds to 33% + 33% + 33% = 99%.
+    const thirds = describeWeights(new Map([["A", 1 / 3], ["B", 1 / 3], ["C", 1 / 3]]));
+    const sum = (text: string) => text.split(" · ").reduce((total, part) => total + Number(part.match(/\d+/)![0]), 0);
+    expect(sum(thirds)).toBe(100);
+
+    // 0.335 + 0.335 + 0.33 independently rounds to 34% + 34% + 33% = 101%.
+    const overflow = describeWeights(new Map([["A", 0.335], ["B", 0.335], ["C", 0.33]]));
+    expect(sum(overflow)).toBe(100);
+  });
+});
+
+describe("roundWeightsToPercent", () => {
+  it("gives the leftover point to the category with the largest fractional remainder", () => {
+    const result = roundWeightsToPercent(new Map([["A", 1 / 3], ["B", 1 / 3], ["C", 1 / 3]]));
+    expect([...result.values()].reduce((a, b) => a + b, 0)).toBe(100);
   });
 });
 
@@ -109,6 +128,16 @@ describe("adjustWeights", () => {
 
   it("leaves a lone category at 100%", () => {
     expect([...adjustWeights(shares({ Stock: 1 }), "Stock", 0.5)]).toEqual([["Stock", 1]]);
+  });
+
+  it("ignores a non-finite weight instead of poisoning the split with NaN", () => {
+    const weights = shares({ Stock: 0.6, Bond: 0.4 });
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      const next = adjustWeights(weights, "Stock", bad);
+      expect(Number.isFinite(next.get("Stock"))).toBe(true);
+      expect(Number.isFinite(next.get("Bond"))).toBe(true);
+      expect([...next.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+    }
   });
 });
 

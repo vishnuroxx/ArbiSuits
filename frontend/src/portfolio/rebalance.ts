@@ -17,9 +17,29 @@ export function weightsOf(categoryWeights: CategoryWeight[]): Map<string, number
   return new Map(categoryWeights.map(({ category, weight }) => [category, weight]));
 }
 
+/**
+ * Returns each share as a whole percent, rounded so they add up to 100 (largest remainder gets the
+ * leftover point), instead of each category rounding independently and drifting off 100.
+ */
+export function roundWeightsToPercent(weights: Weights): Map<string, number> {
+  const entries = [...weights].map(([category, weight]) => {
+    const scaled = weight * 100;
+    return { category, floor: Math.floor(scaled), remainder: scaled - Math.floor(scaled) };
+  });
+  const total = Math.round([...weights.values()].reduce((sum, w) => sum + w, 0) * 100);
+  let leftover = total - entries.reduce((sum, e) => sum + e.floor, 0);
+  for (const entry of [...entries].sort((a, b) => b.remainder - a.remainder)) {
+    if (leftover <= 0) break;
+    entry.floor += 1;
+    leftover -= 1;
+  }
+  return new Map(entries.map((e) => [e.category, e.floor]));
+}
+
 /** Returns the shares as short text in the order given, e.g. "Gold 99% · Stock 1%". */
 export function describeWeights(weights: Weights): string {
-  return [...weights].map(([category, weight]) => `${category} ${Math.round(weight * 100)}%`).join(" · ");
+  const percents = roundWeightsToPercent(weights);
+  return [...weights].map(([category]) => `${category} ${percents.get(category)}%`).join(" · ");
 }
 
 /**
@@ -53,7 +73,7 @@ export function weightLimits(weights: Weights, category: string): { min: number;
  */
 export function adjustWeights(weights: Weights, category: string, weight: number): Map<string, number> {
   const { min, max } = weightLimits(weights, category);
-  const target = Math.min(max, Math.max(min, weight));
+  const target = Number.isFinite(weight) ? Math.min(max, Math.max(min, weight)) : (weights.get(category) ?? min);
   const othersBefore = 1 - (weights.get(category) ?? 0);
   const scale = othersBefore > 0 ? (1 - target) / othersBefore : 0;
   return new Map([...weights].map(([name, share]) => [name, name === category ? target : share * scale]));
