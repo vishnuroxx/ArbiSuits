@@ -1,6 +1,10 @@
+<br>
+
 <p align="center">
   <img src="public/ArbiSuits.png" alt="ArbiSuits" height="190">
 </p>
+
+<br>
 
 <p align="center">
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
