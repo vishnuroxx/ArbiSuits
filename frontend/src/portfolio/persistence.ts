@@ -13,6 +13,7 @@ function isValidSecurityInit(value: unknown): value is SecurityInit {
     typeof v.id === "string" &&
     typeof v.ticker === "string" &&
     Number.isFinite(v.quantity) &&
+    (v.quantity as number) > 0 &&
     Number.isFinite(v.costBasis) &&
     typeof v.category === "string" &&
     (v.livePrice === null || typeof v.livePrice === "number")

@@ -57,6 +57,20 @@ describe("portfolio persistence", () => {
     expect(loaded[0].id).toBe("1");
   });
 
+  it("drops entries with a zero or negative quantity, which would divide by zero on rebalance", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        { id: "1", ticker: "AAPL", quantity: 10, costBasis: 1000, category: "Technology", livePrice: null },
+        { id: "2", ticker: "ZERO", quantity: 0, costBasis: 500, category: "Technology", livePrice: null },
+        { id: "3", ticker: "NEG", quantity: -5, costBasis: 500, category: "Technology", livePrice: null },
+      ]),
+    );
+    const loaded = loadPortfolio();
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0].id).toBe("1");
+  });
+
   it("does not throw when localStorage.setItem fails", () => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
