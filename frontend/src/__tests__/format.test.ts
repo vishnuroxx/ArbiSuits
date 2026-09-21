@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatNumber,
   formatPercentage,
+  formatQuantity,
   formatRelativeTime,
   formatScaled,
 } from "../utils/format";
@@ -72,3 +73,24 @@ describe("formatScaled", () => {
     expect(formatScaled(-8.57e9, "B")).toBe("-8.57B");
   });
 });
+
+describe("formatQuantity", () => {
+  it("shows a whole quantity without decimals", () => {
+    expect(formatQuantity(10)).toBe("10");
+  });
+
+  it("shows up to four decimals for a fractional quantity, with no trailing zeros", () => {
+    expect(formatQuantity(11.6667)).toBe("11.6667");
+    expect(formatQuantity(2.5)).toBe("2.5");
+  });
+
+  it("rounds anything beyond four decimals, so floating point noise never shows", () => {
+    expect(formatQuantity(11.666666666666666)).toBe("11.6667");
+    expect(formatQuantity(30.000000000000004)).toBe("30");
+  });
+
+  it("groups thousands", () => {
+    expect(formatQuantity(1250.5)).toBe("1,250.5");
+  });
+});
+

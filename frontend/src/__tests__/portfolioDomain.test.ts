@@ -140,3 +140,30 @@ describe("holdings fingerprints", () => {
     expect(parseHoldings(holdingsFingerprint(holdings))).toEqual(holdings);
   });
 });
+
+describe("Security.withQuantity", () => {
+  it("returns the holding with the new quantity, and a cost basis that scales with it", () => {
+    const s = makeSecurity({ quantity: 10, costBasis: 1500, livePrice: 200 });
+    const doubled = s.withQuantity(20);
+
+    expect(doubled.quantity).toBe(20);
+    expect(doubled.costBasis).toBe(3000);
+  });
+
+  it("keeps the cost per share, whether the quantity goes up or down", () => {
+    const s = makeSecurity({ quantity: 10, costBasis: 1500 });
+
+    expect(s.withQuantity(25).costBasis / 25).toBeCloseTo(150, 10);
+    expect(s.withQuantity(4).costBasis / 4).toBeCloseTo(150, 10);
+  });
+
+  it("keeps everything else, and leaves the original untouched", () => {
+    const s = makeSecurity({ id: "7", ticker: "TSLA", category: "Growth", livePrice: 250 });
+    const resized = s.withQuantity(3);
+
+    expect(resized).toMatchObject({ id: "7", ticker: "TSLA", category: "Growth", livePrice: 250 });
+    expect(s.quantity).toBe(10);
+    expect(s.costBasis).toBe(1000);
+  });
+});
+

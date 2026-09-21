@@ -3,6 +3,7 @@ import { parseHoldings } from "../../portfolio/domain";
 import { loadPortfolioHistory } from "../../portfolio/loadPortfolioHistory";
 import { loadSpyHistory } from "../../portfolio/loadSpyHistory";
 import type { PriceHistory } from "../../portfolio/priceHistory";
+import { describeWeights } from "../../portfolio/rebalance";
 import {
   buildChartModel,
   DEFAULT_RANGE,
@@ -14,6 +15,7 @@ import {
   type RangeKey,
 } from "../../portfolio/returnsChart";
 import { useHoldingsFingerprint } from "../../portfolio/store";
+import { useWeightPreview } from "../../portfolio/weightPreview";
 import RangeSelector from "./RangeSelector";
 import ReturnsChart from "./ReturnsChart";
 
@@ -61,6 +63,7 @@ export default function StockGraphReturns({ createdAt }: StockGraphReturnsProps)
   const [portfolioLoad, setPortfolioLoad] = useState<PortfolioLoad | null>(null);
   const [range, setRange] = useState<RangeKey>(DEFAULT_RANGE);
   const created = createdAt ?? todayIso();
+  const { pending: previewedSplit } = useWeightPreview();
 
   const fingerprint = useHoldingsFingerprint();
   const holdings = useMemo(() => parseHoldings(fingerprint), [fingerprint]);
@@ -129,6 +132,12 @@ export default function StockGraphReturns({ createdAt }: StockGraphReturnsProps)
         </div>
       </header>
 
+      {previewedSplit && (
+        <p className="stock-graph-preview-note" role="status">
+          Previewing {describeWeights(previewedSplit)}. This chart still shows your current holdings. Press Apply in Portfolio
+          Weightage to update it.
+        </p>
+      )}
       {model && <ReturnsChart model={model} ariaLabel={`${title} over the ${description}: ${returnsSummary}`} />}
       {statusNotes(model, spyHistory, portfolioHistory, hasHoldings).map((note) => (
         <p key={note} className="panel-loading">

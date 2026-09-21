@@ -30,6 +30,18 @@ export class Security {
   marketValue(): number {
     return this.livePrice != null ? this.livePrice * this.quantity : this.costBasis;
   }
+
+  /** Returns this holding with a new quantity. The cost per share is unchanged, so the cost basis scales with it. */
+  withQuantity(quantity: number): Security {
+    return new Security({
+      id: this.id,
+      ticker: this.ticker,
+      quantity,
+      costBasis: this.costBasis * (quantity / this.quantity),
+      category: this.category,
+      livePrice: this.livePrice,
+    });
+  }
 }
 
 export function totalValue(securities: Security[]): number {

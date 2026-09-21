@@ -40,6 +40,13 @@ export function formatNumber(value: number) {
   }).format(value);
 }
 
+/** Formats a share quantity with up to 4 decimals and no trailing zeros, since rebalancing can make it fractional. */
+export function formatQuantity(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 4,
+  }).format(value);
+}
+
 export function formatRelativeTime(iso: string) {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
